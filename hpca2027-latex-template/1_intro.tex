@@ -15,7 +15,7 @@ To this end, this paper presents \textit{\textbf{FourShadow}}, the white-box cou
 Building these features on RISC-V is not a port of NVIDIA's design, because the RISC-V instruction set sets the limits. Its 32 floating-point registers per thread give $A$, $B$ and the accumulator eight each, so the tile shape follows this budget and the threads per warp. An MMA micro-operation names four registers, for $A$, $B$, $C$ and $D$, so the doubled $B$ operand of a sparse MMA fits in its one $B$ register only in some configurations, the asymmetric ones, and not in the symmetric ones. Warp-group MMA needs shared-memory descriptors and a tile buffer shared by the independently advancing warps of a warpgroup, and the 2:4 metadata needs its own load instruction. Section~\ref{sec:design} presents these solutions.
 
 FourShadow answers both questions. For Q2, per-lane warp-group MMA throughput peaks at 16 threads per warp, and NVIDIA's 32 threads sit on that plateau (Section~\ref{sec:eval_threads}).
-A wider warpgroup speeds up the warp-group MMA but not the rest of the kernel, which the core's instruction front end limits (Section~\ref{sec:eval_iw}). For warp-level MMA, sparsity speeds up the asymmetric configurations more than the symmetric ones (Section~\ref{sec:eval_sparse_sym}). For Q1, 2:4 sparsity halves only part of a GEMM's work (Section~\ref{sec:eval_sparse_halves}), and for warp-group MMA that part shrinks as the tile widens, on FourShadow and an H100 alike (Section~\ref{sec:eval_sparse_wg}). Only a reconfigurable white-box design can measure these: a shipped GPU fixes its threads per warp, issue width and operand staging and gives no area of its tensor cores, and a simulator has no tensor-core organization to vary and no RTL to synthesize.
+A wider warpgroup speeds up the warp-group MMA but not the rest of the kernel, which the core's instruction front end limits (Section~\ref{sec:eval_iw}). For warp-level MMA, sparsity speeds up the asymmetric configurations more than the symmetric ones (Section~\ref{sec:eval_sparse_sym}). Only a reconfigurable white-box design can measure these: a shipped GPU fixes its threads per warp, issue width and operand staging and gives no area of its tensor cores, and a simulator has no tensor-core organization to vary and no RTL to synthesize.
 
 In summary, this paper makes the following contributions:
 
@@ -23,8 +23,6 @@ In summary, this paper makes the following contributions:
     \item We build FourShadow, an open-source, synthesizable tensor-core framework on the RISC-V Vortex GPGPU, with warp-group MMA in register/shared-memory (RS) and shared-memory/shared-memory (SS) operand staging and a 2:4 structured-sparsity datapath (Section~\ref{sec:design}).
 
     \item We answer Q2 by sweeping threads per warp and issue width: per-lane throughput peaks at 16 threads, and the core's instruction front end limits a wider warpgroup (Section~\ref{sec:eval_hierarchy}).
-
-    \item We answer Q1 by measuring FourShadow beside an RTX 5080 and an H100: the share of the per-$K$ cost that sparsity halves bounds the sparse speedup, and it falls as the warp-group tile widens (Section~\ref{sec:eval_sparse}).
 
     \item We report RISC-V design findings: the sparse speedup depends on symmetric versus asymmetric configurations, a 2K-wide FEDP outweighs its deeper pipeline, and accumulator capacity likely explains WMMA's gap to WGMMA on Hopper (Sections~\ref{sec:eval_wgmma} and~\ref{sec:eval_sparse_sym}).
 

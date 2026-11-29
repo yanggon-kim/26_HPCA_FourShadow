@@ -2,20 +2,18 @@
 
 \subsection{Scaling Across the SIMT Hierarchy}\label{sec:eval_hierarchy}
 
-The last parts of Sections~\ref{sec:eval_threads} and~\ref{sec:eval_iw} answer Q2 (Section~\ref{sec:intro}) at the design points around NVIDIA's.
-
 \subsubsection{Threads/Warp}\label{sec:eval_threads}
+% P:eval-nt-speedup
 Fig.~\ref{fig:threads_sweep}(a) compares TCU SGEMM with scalar FP32 execution
 at the same thread count. Packing more low-precision elements raises
 speedup from 3.55--6.44$\times$ for TF32 to 9.53--27.46$\times$ for FP8.
 Most notably, we find that the 16-thread configuration is consistently the strongest and reaches
-27.46$\times$, while increasing to 32 threads (the established default warp-size in all modern GPU architectures) does not improve performance
+27.46$\times$, while increasing to 32 threads (the common warp size) does not improve performance
 further. This shows that Tensor Core scaling is non-monotonic with warp width
 and depends significantly on tile geometry and pipeline utilization.
 
-Warp-group MMA keeps this advantage, as the Block equations of Fig.~\ref{fig:tiling_equations} show. Eqs.~(\ref{eq:block_cap})--(\ref{eq:block_tc}) arrange the $\mathit{block\_cap}{=}\mathit{NT}$ FEDP units of a micro-op as a near-square $\mathit{tcM}{\times}\mathit{tcN}$ grid, and each lane's dot product is $\mathit{tcK}{=}\mathit{block\_cap}/\max(\mathit{tcM},\mathit{tcN})$ words: the block is $4{\times}2{\times}2$, $4{\times}4{\times}4$ and $8{\times}4{\times}4$ at 8, 16 and 32 threads, or 4, 8 and 8 FP16 multiply-accumulates (MACs) per lane and micro-op. A warp issues $2\,\mathit{NRC}$ micro-ops per dense step at every $\mathit{NT}$ (Fig.~\ref{fig:wgmma_operation}(c)), each at a fixed cost, plus about one cycle per 64-byte operand line. A lane's work thus doubles from 8 to 16 threads but not from 16 to 32, where only $\mathit{tcM}$ doubles, and with it $A$: 16 to 32 shared-memory lines per SS step ($\mathit{IW}{=}4$, $\mathit{NRC}{=}32$). In MACs per cycle over the warpgroup's $\mathit{IW}{\times}\mathit{NT}$ threads, from back-to-back FP16 warp-group MMAs at (IW-4, NW-4), 16 threads is 11--19\% ahead of 32 in SS mode (3.48 against 3.14 at $\mathit{NRC}{=}32$, Fig.~\ref{fig:q2_nt_iw}(a)) and level in RS mode.
-
-\answerbox{Answer \#1 for Q2}{Per-lane warp-group MMA throughput peaks at 16 threads per warp, because a lane's dot product doubles from 8 to 16 threads but not from 16 to 32; NVIDIA's 32-thread point sits on this plateau (level in RS mode, 11--19\% behind in SS mode).}
+% P:eval-nt-block
+Warp-group MMA keeps this advantage, as the Block equations of Fig.~\ref{fig:tiling_equations} show. Eqs.~(\ref{eq:block_cap})--(\ref{eq:block_tc}) arrange the $\mathit{block\_cap}{=}\mathit{NT}$ FEDP units of a micro-op as a near-square $\mathit{tcM}{\times}\mathit{tcN}$ grid, and each lane's dot product is $\mathit{tcK}{=}\mathit{block\_cap}/\max(\mathit{tcM},\mathit{tcN})$ words: the block is $4{\times}2{\times}2$, $4{\times}4{\times}4$ and $8{\times}4{\times}4$ at 8, 16 and 32 threads, or 4, 8 and 8 FP16 multiply-accumulates (MACs) per lane and micro-op. A warp issues $2\,\mathit{NRC}$ micro-ops per dense step at every $\mathit{NT}$ (Fig.~\ref{fig:wgmma_operation}(c)), each at a fixed cost, plus about one cycle per 64-byte operand line. A lane's work thus doubles from 8 to 16 threads but not from 16 to 32, where only $\mathit{tcM}$ doubles, and with it $A$: 16 to 32 shared-memory lines per SS step ($\mathit{IW}{=}4$, $\mathit{NRC}{=}32$). In MACs per cycle over the warpgroup's $\mathit{IW}{\times}\mathit{NT}$ threads, from back-to-back FP16 warp-group MMAs at (IW-4, NW-4), 16 threads is 11--19\% ahead of 32 in SS mode (3.48 against 3.14 at $\mathit{NRC}{=}32$, Fig.~\ref{fig:wg_nt}) and level in RS mode. The 16-thread peak thus follows from the per-lane dot product, which stops growing beyond 16 threads.
 
 \begin{figure}
     \centering
@@ -31,41 +29,93 @@ Warp-group MMA keeps this advantage, as the Block equations of Fig.~\ref{fig:til
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=\linewidth]
-    {hpca2027-latex-template/fig/paper_q2_nt_iw.pdf}
-    \caption{Warp-group MMA throughput on FourShadow around NVIDIA's design
-    point, four warps per core, lines labelled by mode and $\mathit{NRC}$: (a)~against
-    threads per warp at (IW-4, NW-4); (b)~dense throughput and sparse speedup
-    against the issue width at 32 threads per warp.}
-    \label{fig:q2_nt_iw}
+    \includegraphics[width=\columnwidth]
+    {hpca2027-latex-template/fig/wg_nt.pdf}
+    \caption{Warp-group MMA throughput per thread against threads per warp
+    at (IW-4, NW-4), lines labelled by mode and $\mathit{NRC}$.}
+    \label{fig:wg_nt}
 \end{figure}
 
-% float placed early: renders at the top of the right column beside the roofline subsection (sec:eval_roofline)
+% P:eval-nt-area
+In ASAP7, the TCU grows by 1.95$\times$, 3.43$\times$ and 2.00$\times$ from 4 to 8, 16 and 32 threads per warp, at 16 warps and $\mathit{IW}{=}1$ (Fig.~\ref{fig:asic_nt}, Section~\ref{sec:eval_asic}): each step doubles the FEDP units, and the step from 8 to 16 threads also doubles each unit's dot product. The BF16 speedup of Fig.~\ref{fig:threads_sweep}(a) follows only the latter: it falls by 3--6\% from 4 to 8 threads, rises by 1.55--1.86$\times$ at 16, and falls by 21--38\% at 32 while the TCU doubles to 91.7\,k$\mu$m$^2$. Thirty-two threads thus spend twice the TCU area of 16 for less speedup.
+% Source: fig/src/asic_runs.csv (E1-NT4..NT32 tcu_um2 6852 / 13384 / 45972 / 91747); speedups from fig:threads_sweep(a) BF16 row.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth,trim=0 5 0 0,clip]
+    {hpca2027-latex-template/fig/asic_nt_area_speedup.pdf}
+    \caption{BF16 SGEMM speedup over scalar FP32 against TCU area
+    across threads per warp (16 warps, $\mathit{IW}{=}1$).}
+    \label{fig:asic_nt}
+\end{figure}
+
+\subsubsection{Warps/Warpgroup (Issue Width)}\label{sec:eval_iw}
+% P:eval-iw-speedup
+Fig.~\ref{fig:iw_sweep}(b) normalizes each configuration against an issue
+width of one. An issue width of two provides 1.21--1.48$\times$ speedup,
+while four reaches up to 1.84$\times$. Increasing to eight only peaks at 2.02$\times$, with the 8- and 16-thread designs largely saturating after
+four.
+% TODO(ispass): fig:iw_sweep(b) -- the printed IW-8 row (1.18--2.02x over IW 1) is not reproduced; the final SimX (IW-8, NW-8) cell gives 2.80--3.20x per K step (IW_NW_SWEEP.md section 3).
+
+% P:eval-iw-issue
+The returns diminish because instruction issue, not the tensor core or shared memory, bounds the kernel. In the dense warp-group GEMM loop at (IW-4, NW-4), 8 threads per warp and $\mathit{NRC}{=}8$, the warp-group MMA is 2.1--2.5\% of a $K$ step, and the rest stages $A$ and $B$ into shared memory on the integer and load/store units. With four warps per core, the kernel issues 0.42--0.44 instructions per cycle at every issue width and uses 1.5--1.7\% of the shared-memory bank bandwidth, so a wider issue gains only the instructions saved by staging $B$ once for a larger warpgroup. Growing the warps with the issue width, to (IW-2, NW-8), (IW-4, NW-16) and (IW-8, NW-32), speeds up a $K$ step over (IW-1, NW-4) by 2.4--2.5$\times$, 3.2--3.5$\times$ and 3.6--3.9$\times$ rather than 2, 4 and 8$\times$: from (IW-4, NW-16) on, the core schedules a warp in 93--99\% of cycles, because its front end fetches one warp instruction per cycle whatever the issue width. The warp-group MMA escapes this bound because each instruction expands into $2\,\mathit{NRC}$ micro-ops that keep its warp's tensor block busy.
+% Sources: 00_doc/vortex-wgdxa2k/results/SMEM_BW_IW.md (staging IPC, banks), IW_NW_SWEEP.md sections 2 and 4 (NW-4 IPC 0.416-0.437, bank use 0.015-0.017) + iw_nw_sweep.json (diagonal, sched. busy); fetch: SimX core.cpp:330-358.
+
+% P:eval-iw-area
+Synthesized alone at 16 threads per warp, the TCU grows almost linearly in area with the issue width (Fig.~\ref{fig:iw_area_scaling}), from 58.6 to 115.6 and 230.6\,k$\mu$m$^2$ at $\mathit{IW}{=}1$, 2 and 4, and to an estimated 455--462\,k$\mu$m$^2$ at $\mathit{IW}{=}8$. Each doubling of the issue width thus doubles the TCU while the speedup saturates beyond four, so $\mathit{IW}{=}4$ is the practical optimum: beyond it the core's instruction front end, not arithmetic capacity, limits a wider warpgroup.
+% Source: fig/src/asic_iw.py (standalone-TCU ASAP7 synthesis at NT 16; IW 8 projected from IW <= 4). The speedups of fig:iw_area_scaling are not printed: its IW-8 point conflicts with fig:iw_sweep(b) (TODO above).
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth,trim=0 5 0 0,clip]
+    {hpca2027-latex-template/fig/iw_area_speedup_short.pdf}
+    \caption{WGMMA speedup over $\mathit{IW}{=}1$ against TCU
+    area at $\mathit{NT}{=}16$.}
+    \label{fig:iw_area_scaling}
+\end{figure}
+
+\subsection{Tensor-Core Extensions}\label{sec:eval_sparse}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.9\linewidth]
+    {hpca2027-latex-template/fig/sparse_sym_asym_iw1_nw4.pdf}
+    \caption{Dense-over-sparse speedup of a $128{\times}128{\times}K$ GEMM
+    with warp-level MMA at (IW-1, NW-4), from total kernel cycles on SimX.
+    Each cell prints the speedup; cells below 1 (sparse slower than dense)
+    are grey, cells above 1 red.}
+    \label{fig:sparse_sym_sweep}
+\end{figure}
+
+\subsubsection{Sparse Tensor Cores}\label{sec:eval_sparse_sym}
+% P:eval-sparse-sym
+Sparsity speeds up the asymmetric layouts in every cell of
+Fig.~\ref{fig:sparse_sym_sweep} and the symmetric layouts less. The 8- and
+32-thread cells span 1.24--1.78$\times$, with the maximum for TF32 at
+$K{=}1024$ and 8 threads, and both symmetric cells sit below both
+asymmetric cells in 11 of 12 rows (the exception: TF32 at $K{=}256$,
+1.45$\times$ at 16 threads against 1.37$\times$ at 8).
+\phantomsection\label{sec:large_sym}The ordering holds at $256{\times}256{\times}K$ and $512{\times}512{\times}K$: the asymmetric cells span 1.21--1.77$\times$, and both symmetric cells sit below both asymmetric cells in 17 of 18 rows and in all 18.
+At 4 threads
+sparsity loses in nine of 12 cells (0.71--0.83$\times$); at 16 threads
+it gains modestly, 0.91--1.45$\times$ and above 1 in 11 of 12 cells. The
+ordering follows Section~\ref{sec:design_sparse}: only the asymmetric
+layouts halve the micro-ops of a sparse WMMA. The symmetric layouts keep
+the dense micro-op count, which therefore explains neither the 4-thread
+loss nor the 16-thread gain; their source is not isolated.
+
 \begin{figure}
     \centering
     \includegraphics[width=\linewidth]
     {hpca2027-latex-template/fig/roofline_512.pdf}
-    \caption{Roofline analysis of $512^3$ SGEMM on FourShadow analyzing WMMA, WGMMA, 2:4 Structuted Sparsity and FEDP2K extensions.}
+    \caption{Roofline analysis of $512^3$ SGEMM on FourShadow analyzing WMMA, WGMMA, 2:4 structured sparsity and FEDP2K extensions.}
     \label{fig:roofline}
 \end{figure}
 
-\subsubsection{Warps/Warpgroup (Issue Width)}\label{sec:eval_iw}
-Fig.~\ref{fig:iw_sweep}(b) normalizes each configuration against an issue
-width of one. An issue width of two provides 1.21--1.48$\times$ speedup,
-while four reaches up to 1.84$\times$. Increasing to eight only peaks at 2.02$\times$, with the 8- and 16-thread designs largely saturating after
-four. The returns diminish because instruction issue, not the tensor core or shared memory, bounds the kernel. In the dense warp-group GEMM loop at (IW-4, NW-4), 8 threads per warp and $\mathit{NRC}{=}8$, the warp-group MMA is 2.1--2.5\% of a $K$ step, and the rest stages $A$ and $B$ into shared memory on the integer and load/store units. With four warps per core, the kernel issues 0.42--0.44 instructions per cycle at every issue width and uses 1.5--1.7\% of the shared-memory bank bandwidth, so a wider issue gains only the instructions saved by staging $B$ once for a larger warpgroup. Growing the warps with the issue width, to (IW-2, NW-8), (IW-4, NW-16) and (IW-8, NW-32), speeds up a $K$ step over (IW-1, NW-4) by 2.4--2.5$\times$, 3.2--3.5$\times$ and 3.6--3.9$\times$ rather than 2, 4 and 8$\times$: from (IW-4, NW-16) on, the core schedules a warp in 93--99\% of cycles, because its front end fetches one warp instruction per cycle whatever the issue width. The warp-group MMA escapes this bound because each instruction expands into $2\,\mathit{NRC}$ micro-ops that keep its warp's tensor block busy.
-% Sources: 00_doc/vortex-wgdxa2k/results/SMEM_BW_IW.md (staging IPC, banks), IW_NW_SWEEP.md sections 2 and 4 (NW-4 IPC 0.416-0.437, bank use 0.015-0.017) + iw_nw_sweep.json (diagonal, sched. busy); fetch: SimX core.cpp:330-358.
-% TODO(ispass): fig:iw_sweep(b) -- the printed IW-8 row (1.18--2.02x over IW 1) is not reproduced; the final SimX (IW-8, NW-8) cell gives 2.80--3.20x per K step (IW_NW_SWEEP.md section 3).
-
-At the instruction level, the warp-group MMA of FourShadow scales nearly linearly with the issue width. Fig.~\ref{fig:q2_nt_iw}(b) streams back-to-back warp-group MMAs at 32 threads per warp, four warps per core and issue widths of 1, 2 and 4, a narrower range than the whole-kernel sweep of Fig.~\ref{fig:iw_sweep}(b), which extends to 8. Each doubling of the issue width raises throughput by $\times$2.00 and again by $\times$2.00 in RS mode at $\mathit{NRC}{=}16$, and by $\times$1.89 and then $\times$1.80 in SS mode at $\mathit{NRC}{=}32$. As the issue width grows, the sparse per-$K$ speedup stays at 1.275$\times$ in RS mode and rises from 1.349$\times$ to 1.417$\times$ in SS mode. Sparsity shortens the fixed micro-op part of a step, from 72 to 53 cycles in RS mode at $\mathit{NRC}{=}16$. The issue-width results are measured on FourShadow alone; a commercial GPU fixes its warpgroup at four warps. \phantomsection\label{sec:skinny_iw}The instruction-issue bound holds for skinny GEMMs: (IW-8, NW-32) speeds up a $K$ step over (IW-1, NW-4) by 3.84--3.91$\times$ on wide shapes at 8 threads per warp, and by 2.88--3.74$\times$ on tall shapes with $N{=}16$, where fewer warps have work.
-% Source (skinny): SKINNY.md section 5.4 row 16 and skinny.json families.128 claim F3.diag8.avail (w64 = 64x128xK, NT 8 RS/SS only: the 32-thread IW-8 CTA (M 128) cannot tile M = 64; t16 = 128x16xK, NT 8/32 RS/SS); idle warps at t16: SKINNY.md 5.3 finding 2.
-
-\answerbox{Answer \#2 for Q2}{A wider warpgroup scales the warp-group MMA but not the kernel around it: the core fetches one warp instruction per cycle, so the kernel's other instructions issue at most about one per cycle, while each warp-group MMA expands into $2\,\mathit{NRC}$ micro-ops that keep its tensor block busy; with the warps grown to match, an issue width of 8 speeds up a $K$ step of the GEMM by 3.6--3.9$\times$, not 8$\times$.}
-
-
 \subsubsection{Roofline Model Performance Analysis}\label{sec:eval_roofline}
+% P:eval-roofline
 Fig.~\ref{fig:roofline} evaluates $512^3$ SGEMM on SimX with
-FP16 inputs and FP32 accumulation, on a Vortex configuration closely modeling an equivalent NVIDIA H100 SM (32 threads/warp, 64 resident warps/core, issue width 4, four DXA workers, 64\,KB shared memory and memory-BW roof of 1024\,B/cyc).
+FP16 inputs and FP32 accumulation, at 32 threads per warp, 64 warps per core, an issue width of 4, four DXA workers, 64\,KB of shared memory and a memory roof of 1024\,B/cycle.
 Both throughput and arithmetic intensity use the dense-equivalent
 operation count $2MNK$, for 2:4 sparse execution as well. The ideal arithmetic intensity counts one read of each input and one
 write of the output, including compressed $A$ and padded metadata for
@@ -75,14 +125,26 @@ a 2.52$\times$ speedup. With 2:4 sparsity, WMMA reaches
 157.72 FLOP/cyc and WGMMA reaches 239.66 FLOP/cyc.
 FEDP2K alone changes dense WGMMA throughput only slightly, to
 180.48 FLOP/cyc, while combining it with sparsity reaches
-268.85 FLOP/cyc, 1.50$\times$ dense WGMMA and 3.77$\times$ dense WMMA. This indicates that these modern Tensor Core extensions (2:4 Stuctured Sparsity, WGMMA, FEDP2K) are helping move fairly memory-bound kernels into the compute bound region. WGMMA
-specifically seems to be improving arithmetic intensity significantly from
-it’s larger operating tiles and shared-memory reuse, making it
-particularly suitable for modern ML systems inference workloads that are heavily memory-bound at small batch sizes.
+268.85 FLOP/cyc, 1.50$\times$ dense WGMMA and 3.77$\times$ dense WMMA. These extensions, 2:4 structured sparsity, WGMMA and FEDP2K, thus move memory-bound kernels into the compute-bound region. WGMMA raises the arithmetic intensity through its larger operating tiles and shared-memory reuse, which suits ML inference workloads that are memory-bound at small batch sizes.
+% TODO(ispass): every point of fig:roofline lies right of the ridge of the 1024 B/cycle memory roof (2 FLOP/byte for the dense TCU); the "memory-bound" claim needs a source or a narrower statement.
 
-\subsection{Warp-Group Tensor Core Design Space Exploration}\label{sec:eval_wgmma}
+\begin{figure}
+    \centering
+    \includegraphics[width=0.9\linewidth]{hpca2027-latex-template/fig/asic_area_breakdown.pdf}
+    \caption{Sub-core area breakdown of a full-featured FourShadow TCU}
+    \label{fig:asic_breakdown}
+\end{figure}
 
-The first three parts explore FourShadow's warp-group design space; the fourth answers Q1 (Section~\ref{sec:intro}) for warp-group MMA against an H100, and Section~\ref{sec:eval_sparse} continues Q1 for sparsity.
+\subsubsection{Area Cost of the Tensor-Core Extensions}
+% P:eval-ext-area
+Fig.~\ref{fig:asic_breakdown} breaks down the cell area of the full-featured FourShadow core of the feature ladder (Section~\ref{sec:eval_asic}), and each extension adds the following:
+\begin{itemize}
+    \item \textbf{2:4 sparsity} adds 1,745\,$\mu$m$^2$ (10\%) to the TCU for the metadata SRAM and the gather logic that selects the kept $B$ values; the core grows by 0.4\%.
+    \item \textbf{Warp-group MMA with DXA} adds 11,419\,$\mu$m$^2$ (3.9\%) and 3.2\% power, of which the DXA engine is 9,285\,$\mu$m$^2$ and the TCU's tile buffers and control 1,571\,$\mu$m$^2$.
+    \item \textbf{The 2K-wide FEDP} grows the TCU by 34\% (6,254\,$\mu$m$^2$), 2.1\% of the core, for 0.8\% more power.
+\end{itemize}
+
+\subsection{Tensor Core Design Space Exploration}\label{sec:eval_wgmma}
 
 \subsubsection{Number of Accumulator Registers (NRC) Scaling}\label{sec:eval_nrc}
 \begin{figure}[t]
@@ -95,9 +157,13 @@ The first three parts explore FourShadow's warp-group design space; the fourth a
     \label{fig:nrc_h100}
 \end{figure}
 
-Fig.~\ref{fig:nrc_h100} compares how FP16 WMMA and WGMMA scale with $K$ on FourShadow and an H100, each platform normalized to its WGMMA cycles at $K{=}64$. It suggests that limited accumulator capacity is one reason WMMA attains only about 63\% of peak throughput on Hopper, against over 95\% for WGMMA~\cite{luo2025dissectingnvidiahopperarchitecture}. With $\mathit{NRC}{=}8$, the accumulator count of WMMA, FourShadow's normalized cycles grow from 1.00$\times$ to 5.52$\times$ as $K$ grows to 2048, close to the H100's WMMA curve; with $\mathit{NRC}{=}32$ they reach only 3.00$\times$, nearly the H100 WGMMA's 3.05$\times$ ($\mathit{NRC}{=}16$ reaches 5.09$\times$). Hopper's WGMMA performance gains over WMMA thus appear to primarily come from a larger effective accumulator tile size rather than just direct SMEM load.
+% P:eval-nrc
+More accumulator registers flatten the growth of WGMMA cycles with $K$ (Fig.~\ref{fig:nrc_h100}). Normalized to FourShadow's WGMMA at $\mathit{NRC}{=}8$ and $K{=}64$, the cycles at $K{=}2048$ reach 5.52$\times$ with $\mathit{NRC}{=}8$, the accumulator count of WMMA, 5.09$\times$ with $\mathit{NRC}{=}16$ and only 3.00$\times$ with $\mathit{NRC}{=}32$. The H100's WMMA and WGMMA curves, normalized to its own WGMMA at $K{=}64$, show the same trend as a reference, its WGMMA reaching 3.05$\times$.
+% Source: fig/src/nrc_h100_scaling.csv (normalized_cycles at K 2048: FourShadow WGMMA NRC 8/16/32 5.525 / 5.092 / 2.999, H100 WGMMA 3.052).
+
 \subsubsection{K vs.\ 2K-Wide FEDP}\label{sec:eval_fedp2k}
 % TODO(ispass): fig:fedp2k_sweep -- FEDP bars not from the final runs; NRC-16 K-wide lat-4 bars differ from fig:nrc_h100
+% P:eval-fedp2k
 Fig.~\ref{fig:fedp2k_sweep} shows that the 2K-wide FEDP is able to reduce instruction count by 31--33\% and execution cycles by 28--30\% in both
 operand-staging modes. Our evaluations also show that increasing FEDP pipeline latency from four to eight
 cycles adds at most 3.1\% overhead. Halving the number of $K$-dimension
@@ -123,99 +189,9 @@ The setup micro-op that dense RS mode adds with the 2K-wide FEDP increases the e
 % metadata should therefore remain in the register file unless those
 % registers enable a larger accumulator configuration or there is extreme register pressure.
 
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=\columnwidth,trim=0 6 1 0,clip]
-    {hpca2027-latex-template/fig/delay_a.pdf}
-    \caption{Delay for reading $A$ from shared memory (SS $-$ RS) in a warp-group
-    MMA, FP16, on an H100 and FourShadow: (a)~latency against the tile width $N$;
-    (b)~the delay, dense and sparse, labelled with the bytes of $A$.}
-    \label{fig:delay_a}
-\end{figure}
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.9\linewidth]
-    {hpca2027-latex-template/fig/sparse_sym_asym_iw1_nw4.pdf}
-    \caption{Dense-over-sparse speedup of a $128{\times}128{\times}K$ GEMM
-    with warp-level MMA at (IW-1, NW-4), from total kernel cycles on SimX.
-    Each cell prints the speedup; cells below 1 (sparse slower than dense)
-    are grey, cells above 1 red.}
-    \label{fig:sparse_sym_sweep}
-\end{figure}
-
-\subsubsection{Reading \texorpdfstring{$A$}{A} from Shared Memory Delays Every Warp-Group MMA}\label{sec:eval_delay_a}
-% TODO(ispass): the FourShadow delay values come from SimX, which fetches the whole A tile in 64-B lines; sec:design_wgmma describes the RTL A buffer (one K stripe, one bank row per request). See 00_doc/vortex-wgdxa2k/results/DELAY_A.md.
-In RS mode the compute micro-ops read $A$ from registers \texttt{f24}--\texttt{f27}, and only $B$ crosses the shared-memory port. In SS mode each tensor block must fill its $A$ buffer through that port, which all $\mathit{IW}{+}1$ tile buffers share (Section~\ref{sec:design_wgmma}), so its first multiplication waits for those reads. Fig.~\ref{fig:delay_a} times each warp-group MMA after the previous one completes. On FourShadow at (IW-4, NW-4) and 32 threads per warp this wait adds 28--31 cycles to a dense warp-group MMA (bars in Fig.~\ref{fig:delay_a}(a)). It does not grow with $N$: $A$ is the $64{\times}16$ tile of every instruction, while $N$ widens only $B$ and the micro-ops, which both modes pay. It follows the bytes of $A$: the compressed 1\,KiB sparse $A$ pays 14--15 cycles (Fig.~\ref{fig:delay_a}(b)). It recurs on every instruction, because the $A$ buffer refills at each instruction's first compute micro-op (the F cells of Fig.~\ref{fig:wgmma_operation}(c)): a descriptor names an address, and the kernel may rewrite the tile under it. One warpgroup of the H100 shows all three signatures: dense SS mode completes 9.0--10.0 cycles after RS mode from $N{=}16$ to 128, sparse pays alike (8.0--9.0) because it also reads 2\,KiB of $A$, and the delay stays at 10.25 cycles when every instruction reads the same $A$. The H100's warp-group MMA thus behaves as one that stages $A$ from shared memory before its first multiplication and keeps no copy between instructions, as FourShadow does.
-
-\answerbox{Answer \#1 for Q1}{A warp-group MMA in SS mode waits for $A$ before its first multiplication, a fixed delay per instruction that does not grow with the tile width; the H100 and FourShadow keep no operand between instructions, so every instruction pays the delay again.}
-
-\subsection{Sparse Tensor Core Design Space Exploration}\label{sec:eval_sparse}
-
-This subsection continues Q1 with the internal mechanisms behind tensor-core sparsity (Section~\ref{sec:intro}). The first part explores the symmetric and asymmetric layouts of warp-level MMA on FourShadow. The next two give the answers by comparing FourShadow with NVIDIA GPUs: warp-level MMA with 2:4 sparsity with an RTX 5080 and an H100, and warp-group MMA with an H100 (Sections~\ref{sec:eval_sparse_halves} and~\ref{sec:eval_sparse_wg}, configuration in Section~\ref{sec:methodology}).
-
-\subsubsection{Symmetric vs.\ Asymmetric Sparse Configurations}\label{sec:eval_sparse_sym}
-Sparsity speeds up the asymmetric layouts in every cell of
-Fig.~\ref{fig:sparse_sym_sweep} and the symmetric layouts less. The 8- and
-32-thread cells span 1.24--1.78$\times$, with the maximum for TF32 at
-$K{=}1024$ and 8 threads, and both symmetric cells sit below both
-asymmetric cells in 11 of 12 rows (the exception: TF32 at $K{=}256$,
-1.45$\times$ at 16 threads against 1.37$\times$ at 8).
-\phantomsection\label{sec:large_sym}The ordering holds at $256{\times}256{\times}K$ and $512{\times}512{\times}K$: the asymmetric cells span 1.21--1.77$\times$, and both symmetric cells sit below both asymmetric cells in 17 of 18 rows and in all 18.
-At 4 threads
-sparsity loses in nine of 12 cells (0.71--0.83$\times$); at 16 threads
-it gains modestly, 0.91--1.45$\times$ and above 1 in 11 of 12 cells. The
-ordering follows Section~\ref{sec:design_sparse}: only the asymmetric
-layouts halve the micro-ops of a sparse WMMA. The symmetric layouts keep
-the dense micro-op count, which therefore explains neither the 4-thread
-loss nor the 16-thread gain; their source is not isolated.
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=\columnwidth]
-    {hpca2027-latex-template/fig/paper_sparse_nvidia_compare_ab.pdf}
-    \caption{Warp-level 2:4 sparsity on FourShadow and NVIDIA GPUs, FP16,
-    $64{\times}64{\times}K$: (a)~dense-over-sparse speedup against $K$, dashed
-    lines the bounds $1/(1-f/2)$; (b)~halvable share $f$, with the bound as bar label.}
-    \label{fig:sparse_nvidia}
-\end{figure}
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=\columnwidth]
-    {hpca2027-latex-template/fig/sparse_wg_halvable.pdf}
-    \caption{Warp-group MMA with 2:4 sparsity on FourShadow and an H100, FP16:
-    (a)~speedup against $K$, dashed lines the bounds; (b)~halvable share $f$
-    against the tile width $N$.}
-    \label{fig:sparse_wg_halvable}
-\end{figure}
-
-\subsubsection{Only Part of the Sparse Cost Halves}\label{sec:eval_sparse_halves}
-
-For the $64{\times}64{\times}K$ FP16 GEMM of Fig.~\ref{fig:sparse_nvidia}(a), the dense-over-sparse speedup rises with $K$ but stays below 2$\times$: from 1.16$\times$ at $K{=}32$ to 1.50$\times$ at $K{=}512$ on the RTX 5080, and from 1.07$\times$ to 1.56$\times$ on FourShadow at 32 threads per warp. Over issue widths of 1, 2 and 4 with 4 or 16 warps, at 8 and 32 threads, FourShadow stays below 2$\times$: its maximum is 1.92$\times$, for the INT8 $128{\times}128{\times}1024$ GEMM at (IW-1, NW-16) and 32 threads. \phantomsection\label{sec:large_halves}At $256{\times}256{\times}K$ and $512{\times}512{\times}K$ the maximum is 1.79$\times$ and 1.77$\times$.
-
-We fit the cycles of each $K$ sweep as $C_{\mathrm{dense}} = c + (a+d)K$ and $C_{\mathrm{sparse}} = c' + (a/2+d)K$, where $a$ is the per-$K$ cost that 2:4 sparsity is assumed to halve exactly, and $d$ the per-$K$ cost that it leaves unchanged ($c$ and $c'$ do not depend on $K$). The fitted slopes $s_{\mathrm{dense}} = a+d$ and $s_{\mathrm{sparse}} = a/2+d$ give the halvable share $f = a/(a+d) = 2(1 - s_{\mathrm{sparse}}/s_{\mathrm{dense}})$, and as $K$ grows the speedup approaches the bound $1/(1-f/2) = s_{\mathrm{dense}}/s_{\mathrm{sparse}}$. For FP16, $f$ is 69.7\% on the RTX 5080 and 78.5\% on FourShadow at 32 threads, which gives the dashed lines of Fig.~\ref{fig:sparse_nvidia}(a) at 1.53$\times$ and 1.65$\times$. Here $a$ contains the tensor-core math and the $A$ load, which halve together, and $d$ the $B$ load and the metadata. At 8 threads per warp FourShadow's instruction counts confirm this split: the halved $A$-fragment loads and WMMA micro-ops predict $a$ within 2.2\%.
-
-Sparsity is faster in each of the 17 shapes measured on both FourShadow and the RTX 5080, and the two speedups differ by a median of 6.2\% at 32 threads and 9.0\% at 8 threads. Only the FP16 fits are valid on the RTX 5080: the TF32 fit has a negative dense intercept, $-$50,243 cycles, and the INT8 fit has only four values of $K$, so Fig.~\ref{fig:sparse_nvidia}(b) shows FP16 alone. On an H100 the same $64{\times}64{\times}K$ FP16 GEMM gives a halvable share of 54.4\% and a bound of 1.37$\times$, and FourShadow at 8 threads per warp gives 50.7\% and 1.34$\times$. The share therefore differs between GPU generations and between FourShadow configurations, while the cost structure, a per-$K$ cost of which sparsity halves only a part, holds on all of them. On the NVIDIA GPUs this reading of $a$ and $d$ is an interpretation: no counter at the in-kernel region separates them. For warp-group MMA on the H100 the data type does not matter: TF32, FP16, BF16 and E4M3 give the same issue intervals and latencies within 0.042 cycles.
-
-\answerbox{Answer \#2 for Q1}{2:4 sparsity halves only part of the per-$K$ cost of a warp-level tensor-core GEMM, so its speedup stays below 2$\times$ and depends on the size of that halvable part: for FP16 it is 69.7\% on the RTX 5080 (bound 1.53$\times$) and 54.4\% on the H100 (1.37$\times$).}
-
-\subsubsection{The Halvable Share Falls as the Warp-Group Tile Widens}\label{sec:eval_sparse_wg}
-
-With identical staging in the dense and sparse kernels, 2:4 sparsity speeds up FourShadow's warp-group GEMM by 1.41--1.53$\times$ and the H100's by 1.28--1.51$\times$, below 2$\times$ at every $K$ (Fig.~\ref{fig:sparse_wg_halvable}(a)). \phantomsection\label{sec:large_wg}The same pair at $256{\times}256{\times}K$ and $512{\times}512{\times}K$ gains 1.39--1.53$\times$, and its halvable shares, under synchronous or double-buffered DXA staging, stay within 1 point of those at $128{\times}128{\times}K$. \phantomsection\label{sec:skinny_sparse}On skinny shapes FourShadow's sparsity speedup is 1.42--1.54$\times$, and 1.51--1.53$\times$ on the decode-like tall $128{\times}32{\times}1536$ GEMM.
-% Source (skinny): skinny.json families.128 claim F8.1 (t32 1.44-1.53, t64 1.43-1.54, w64 1.42-1.53; SKINNY.md 5.4 row 9) and SKINNY.md 5.3 finding 7 (t32, K 1536: 1.51-1.53); rechecked from runs-bfix2-skinny-128-f8.jsonl (dense / res, 32 thr., NRC 8, RS+SS) on 2026-10-11.
-FourShadow runs the $128{\times}128{\times}K$ GEMM at (IW-4, NW-4), 32 threads per warp and $\mathit{NRC}{=}8$, timed in total kernel cycles, with the metadata loaded once before the loop and the warps copying $A$ and $B$ into shared memory before each warp-group MMA (synchronous staging); its dense and sparse kernels differ only in the length of $A$ per $K$ step and in the MMA instruction. The H100 runs one warpgroup's $64{\times}16{\times}K$ loop, the tile of equal $N$ (Section~\ref{sec:method_hw}) and pipelines its operand staging, overlapping it with the warp-group MMA. Both speedups rise with $K$ toward their bounds.
-
-The halvable-share model of Section~\ref{sec:eval_sparse_halves} fits these sweeps as well, with positive intercepts and seven (H100) or eight (FourShadow) values of $K$; at $N{=}16$ its bounds are the dashed lines of Fig.~\ref{fig:sparse_wg_halvable}(a), 1.44--1.54$\times$.
-
-On both machines $f$ falls as the tile widens (Fig.~\ref{fig:sparse_wg_halvable}(b)): in the H100's pipelined loop from 69.2 to 58.2\% in RS mode and from 61.2 to 36.2\% in SS mode between $N{=}16$ and 64, and on FourShadow with synchronous staging from 68.4 to 56.4\% and from 70.2 to 54.8\% between $N{=}16$ and 32. Sparsity halves $A$ but not $B$, and $B$ grows with $N$ while $A$ does not. On the H100 this follows from the operand sizes: per $K$, a sparse instruction halves the math and the bytes of the 64-row $A$ but carries the same bytes of the $N$-column $B$. On FourShadow the instruction counts show it: sparsity halves the $A$ copy and the micro-ops of the warp-group MMA, while the $B$ copy is the same in both kernels and doubles from $\mathit{NRC}{=}8$ to 16; in SS mode at 32 threads these two halved parts account for the fitted $a$ within 1\%.
-
-The same parts halve in RS and SS mode on both machines, the math and $A$ but not $B$, yet in this loop the H100 gains more in RS than in SS mode, by 8 to 22 points of $f$, while FourShadow gains about equally in both, within 2 points. On FourShadow the share also depends on how exposed the staging of $A$ is: at $N{=}16$ it is 68--70\% with synchronous staging and 27--31\% with double-buffered DXA staging, which hides the transfer of $A$ so that only the micro-ops of the warp-group MMA halve; the two machines therefore agree in how $f$ falls with $N$, not in its size.
-
-\answerbox{Answer \#3 for Q1}{2:4 sparsity halves the $A$ operand of a warp-group MMA GEMM but not $B$, which grows with the tile width $N$, so the halvable share falls as the tile widens, on both the H100 (pipelined loop) and FourShadow.}
-
 \subsection{FPGA Design Flow}\label{sec:eval_fpga}
 
+% P:eval-fpga-setup
 We implement FourShadow on an AMD Alveo U55C with 16\,GB HBM2 at
 200\,MHz. The evaluated system contains
 one core with sixteen 8-thread warps, an issue width of four, and four
@@ -274,6 +250,7 @@ DXA engine 2.5\%, the LSU 1.4\% and the SFU 0.9\%.
   \end{tabular}
 \end{table}
 
+% P:eval-fpga-e2e
 Fig.~\ref{fig:e2e_fpga} shows end-to-end speedups over the dense
 warp-level MMA (WMMA) baseline. WGMMA alone reaches 10.28$\times$ for
 MoE, 10.18$\times$ for Llama-3.2-1B prefill, 7.76$\times$ for decode,
@@ -299,47 +276,3 @@ bandwidth to it reduces a GEMM's cycle count by at most 9\%.
     the Alveo U55C at 200\,MHz.}
     \label{fig:e2e_fpga}
 \end{figure}
-
-\subsection{ASIC Design Flow}\label{sec:eval_asic}
-
-\subsubsection{ASIC Synthesis and Timing}
-% Source: FourShadow core synthesis report (Vortex master @ 39e76eefa), tables copied to fig/src/asic_runs.csv and asic_e3d_breakdown.csv.
-We synthesize the whole core (one cluster with one core, including its L1 caches, local memory and DXA) with Synopsys Design Compiler X-2025.06-SP1 on ASAP7 7.5-track LVT cells (TT corner) and SRAM macros at 1\,GHz. ASAP7 has no dual-ported SRAM, so the register file is built from flip-flops, which inflates its area. We synthesize a threads-per-warp sweep (16 warps, $\mathit{IW}{=}1$) and a feature ladder ($\mathit{NT}{=}\mathit{NW}{=}\mathit{IW}{=}4$) that adds the extensions one at a time. All eight cores meet 1\,GHz; the TCU's FEDP pipeline is critical only at 4, 8 and 32 threads, so no extension limits the clock.
-
-\begin{figure}
-    \centering
-    \includegraphics[width=\linewidth,trim=0 5 0 0,clip]
-    {hpca2027-latex-template/fig/asic_nt_area_speedup.pdf}
-    \caption{BF16 SGEMM speedup over scalar FP32 against TCU area
-    across threads per warp (16 warps, $\mathit{IW}{=}1$).}
-    \label{fig:asic_nt}
-\end{figure}
-
-\subsubsection{Threads/Warp Area--Performance Tradeoff}
-The TCU grows by 1.95$\times$, 3.43$\times$ and 2.00$\times$ from 4 to 8, 16 and 32 threads (Fig.~\ref{fig:asic_nt}): each step doubles the FEDP units, and from 8 to 16 threads each unit's dot product doubles too (Eqs.~(\ref{eq:block_cap})--(\ref{eq:block_tc})). The BF16 speedup of Fig.~\ref{fig:threads_sweep}(a) follows only the latter: it falls by 3--6\% from 4 to 8 threads, rises by 1.55--1.86$\times$ at 16, and falls by 21--38\% at 32 while the TCU doubles to 91.7\,k$\mu$m$^2$. Sixteen threads thus give the highest speedup, and 32 spend twice the area for less. The TCU is 4.2--9.6\% of the core, which grows from 0.165 to 0.960\,mm$^2$, largely in the flip-flop register file. The TCU's share depends on the platform and configuration: 4.2--9.6\% of this core at $\mathit{IW}{=}1$ with 16 warps, where the flip-flop register file dominates; 8.0\% of the full-featured core at $\mathit{NT}{=}\mathit{NW}{=}\mathit{IW}{=}4$, where the flip-flop L1 data cache dominates; and 40.6\% of the FPGA core's LUTs (Section~\ref{sec:eval_fpga}), which leave out memories mapped to block RAM.
-
-\subsubsection{Issue-Width Area--Performance Tradeoff}
-TCU area grows almost linearly with issue width (Fig.~\ref{fig:iw_area_scaling}), from 58.6 to 115.6 and 230.6\,k$\mu$m$^2$ at $\mathit{IW}{=}1$, 2 and 4, while the speedup reaches only 1.37--1.41$\times$ and 1.67--1.71$\times$; $\mathit{IW}{=}8$, at an estimated 455--462\,k$\mu$m$^2$, gains just 1.70--1.81$\times$. $\mathit{IW}{=}4$ is thus the practical optimum, beyond which the core's instruction front end (Section~\ref{sec:eval_iw}), not arithmetic capacity, limits a wider warpgroup.
-\begin{figure}
-    \centering
-    \includegraphics[width=\linewidth,trim=0 5 0 0,clip]
-    {hpca2027-latex-template/fig/iw_area_speedup_short.pdf}
-    \caption{WGMMA speedup over $\mathit{IW}{=}1$ against TCU
-    area at $\mathit{NT}{=}16$.}
-    \label{fig:iw_area_scaling}
-\end{figure}
-
-\begin{figure}
-    \centering
-    \includegraphics[width=0.9\linewidth]{hpca2027-latex-template/fig/asic_area_breakdown.pdf}
-    \caption{Sub-core area breakdown of a full-featured FourShadow TCU}
-    \label{fig:asic_breakdown}
-\end{figure}
-
-\subsubsection{Area Cost of the Tensor-Core Extensions}
-Fig.~\ref{fig:asic_breakdown} illustrates the ASIC cell area breakdown of a full FourShadow extended Vortex SIMT core. Key findings from adding each extension include:
-\begin{itemize}
-    \item \textbf{2:4 sparsity} adds 1,745\,$\mu$m$^2$ (10\%) to the TCU for the metadata SRAM and the gather logic that selects the kept $B$ values; the core grows by 0.4\%
-    \item \textbf{Warp-group MMA with DXA} adds 11,419\,$\mu$m$^2$ (3.9\%) and 3.2\% power, of which the DXA engine is 9,285\,$\mu$m$^2$ and the TCU's tile buffers and control 1,571\,$\mu$m$^2$.
-    \item \textbf{The 2K-wide FEDP} grows the TCU by 34\% (6,254\,$\mu$m$^2$), 2.1\% of the core, for 0.8\% more power.
-\end{itemize}

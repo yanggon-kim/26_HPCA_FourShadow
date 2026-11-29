@@ -1,5 +1,5 @@
 # FourShadow (ISPASS 2027): outline
-Synced with: the commit that rewrites Section IV as prior work and its limitations, without FourShadow's design; captured so far: Sections II, III and IV.
+Synced with: the commit that restructures the Evaluation without the NVIDIA comparison (ISPASS); captured so far: Sections II, III, IV, VI and VII.
 The other sections carry no `% P:` anchors yet and are to be captured before their next structural change.
 Check: `main.tex` inputs files relative to the repo root, so run the check on a copy of `main.tex` placed at the repo root
 (e.g. in a scratch copy of the repo): `python3 <skill-dir>/scripts/check_outline.py outline.md main_check.tex`.
@@ -101,7 +101,7 @@ Selection rule: only inefficiencies a SIMT design cannot tune away are points; t
   - Floats: Fig. fig:motiv_simt(c), lower series (words loaded per MAC)
   - Numbers: words loaded per MAC 2 → 0.25 (tile 1×1 → 8×8) [S, measured within 0.5 %] ← F1D §2; FP16 `flh` + `fcvt.s.h`, INT8 byte load + integer arithmetic [S] (plan §3.0); no speeds or bytes of narrow formats (mot-gemv-bytes owns them)
   - Cites: —
-  - Links: → mot-gemv-bytes (per-element mechanism), mot-common-cause (sec:bg_smem, sec:eval_delay_a)
+  - Links: → mot-gemv-bytes (per-element mechanism); the evaluation link (loads) was dropped with sec:eval_delay_a (`% TODO(main)` at mot-common-cause)
 - **[mot-register-reads]** "Register-file reads."
   - Message: Once loaded, an operand is read from the register file at every MAC that uses it: never fewer than three reads per MAC at any thread tile, with the minimum at a mid-size tile between address arithmetic (small tiles) and spills (large tiles).
   - Floats: Fig. fig:motiv_simt(c), upper series (register reads per MAC)
@@ -115,11 +115,11 @@ Selection rule: only inefficiencies a SIMT design cannot tune away are points; t
   - Cites: —
   - Links: ← mot-load-granularity (per-element mechanism); → mot-common-cause (sec:eval_sparse)
 - **[mot-common-cause]** (closing, no head)
-  - Message: The four inefficiencies share one cause, a scalar MAC per lane as SIMT's unit of work, which a tensor core replaces with a tile operation and a sparse tensor core extends to compressed weights; FourShadow builds them and the evaluation varies the parameter behind each (in the order work per instruction, loads, register reads, bytes).
+  - Message: The four inefficiencies share one cause, a scalar MAC per lane as SIMT's unit of work, which a tensor core replaces with a tile operation and a sparse tensor core extends to compressed weights; FourShadow builds them and the evaluation varies the parameter behind three of them (work per instruction, register reads, bytes).
   - Floats: —
   - Numbers: —
   - Cites: —
-  - Links: ← mot-work-per-instr, mot-load-granularity, mot-register-reads, mot-gemv-bytes; → sec:design, sec:eval_threads, sec:eval_iw, sec:bg_smem, sec:eval_delay_a, sec:eval_nrc, sec:eval_sparse (gaps: plan §4)
+  - Links: ← mot-work-per-instr, mot-load-granularity, mot-register-reads, mot-gemv-bytes; → sec:design, sec:eval_threads, sec:eval_iw, sec:eval_nrc, sec:eval_sparse (gaps: plan §4; the loads clause and its sec:bg_smem / sec:eval_delay_a pointers were removed with sec:eval_delay_a, `% TODO(main): motivation→eval links (loads, bytes) to revisit`)
 
 ## IV. Related Work  (hpca2027-latex-template/2_5_related_work.tex)
 Sources (primary, read 2026-11-24): Virgo arXiv 2408.12073v2 (= ASPLOS'25) [V]; CoopWarp HPCA'25 abstract (imec repository; full text
@@ -167,6 +167,136 @@ and 2:4 rows of the tensor core it belongs to), and anything about CoopWarp beyo
   - Cites: —
   - Links: ← rel-limit-motivation, rel-limit-implementation; → sec:motivation, sec:design
 
+## VI. Methodology  (hpca2027-latex-template/3_5_experimental_methodology.tex)
+Rules (user via main, 2026-11-29, ISPASS redirect): no NVIDIA comparison; the H100 appears only as the reference trend of the NRC figure
+(sec:eval_nrc); the RTX 5080 column and the warp-level comparison are gone; the ASIC setup moved here from the Evaluation.
+
+- **[meth-platform]** (section opener, no head)
+  - Message: FourShadow is measured on Vortex, in simulated cycles on SimX and end to end on an FPGA, and an H100 appears only as a reference trend timed with clock64.
+  - Floats: —
+  - Numbers: —
+  - Cites: vortex
+  - Links: → eval-nrc
+- **[meth-config]** (VI-A "Hardware Configuration", `sec:method_hw`)
+  - Message: Table II lists FourShadow's build options and the H100 reference; configurations are named (IW-x, NW-y), NRC is a kernel parameter, and each NRC pairs with the wgmma.m64nNk16 of equal warp-group tile for the H100 curves.
+  - Floats: Table tab:config (first cite; columns FourShadow, H100 SXM)
+  - Numbers: N = 2 NRC (Eq. eq:wg_tile); 128 threads, N/2 = NRC accumulators ← PTX ISA
+  - Cites: nvidia2026ptxisa, 10.1145/3771775.3786275 (VOLT, in the table)
+  - Links: → eval-nrc (H100 pairing)
+- **[meth-sweeps]** (VI-B "Software Configuration", `sec:method_sw`)
+  - Message: The design-space sweeps run 128×128×K SGEMM, change one parameter at a time and report speedups from total kernel cycles, repeated at 256/512 and on skinny GEMMs.
+  - Floats: —
+  - Numbers: K ∈ {128…1024}; 256/512 with K up to 1536; skinny n 16–64 ← SKINNY.md §1, §5
+  - Cites: —
+  - Links: → every eval sweep
+- **[meth-h100]** (no head)
+  - Message: The H100 runs instruction-level WMMA and WGMMA kernels and counts cycles over an in-kernel region.
+  - Floats: —
+  - Numbers: —
+  - Cites: —
+  - Links: → eval-nrc
+- **[meth-asic]** (VI-C "ASIC Synthesis", `sec:eval_asic`, moved from the Evaluation)
+  - Message: The whole core is synthesized in ASAP7 at 1 GHz (flip-flop register file), as a threads-per-warp sweep and a feature ladder, and every core meets timing.
+  - Floats: —
+  - Numbers: Design Compiler X-2025.06-SP1, ASAP7 7.5-track LVT TT, 1 GHz; sweep 16 warps IW 1; ladder NT = NW = IW = 4; eight cores meet 1 GHz ← fig/src/asic_runs.csv, asic_e3d_breakdown.csv (master 39e76eefa)
+  - Cites: —
+  - Links: → eval-nt-area, eval-ext-area; ← intro contribution (sec:eval_asic)
+
+## VII. Evaluation  (hpca2027-latex-template/4_eval.tex)
+Rules (user via main, 2026-11-29): characterization of a SIMT tensor core on Vortex on its own terms; Q1 dropped; no answer boxes (each point
+stated in its paragraph); findings: 16 threads/warp best, IW 4 practical optimum, asymmetric 2:4 layouts gain more, NRC scaling; no TMEM; no new
+experiments; no number changes (a sentence citing a removed result is cut). Removed: the hierarchy opener (Q2 around NVIDIA's point),
+instruction-level IW scaling (fig:q2_nt_iw(b), sec:skinny_iw), sec:eval_delay_a (fig:delay_a), sec:eval_sparse_halves (fig:sparse_nvidia,
+sec:large_halves), sec:eval_sparse_wg (fig:sparse_wg_halvable, sec:large_wg, sec:skinny_sparse), the ASIC Design Flow subsection (setup → meth-asic,
+threads → eval-nt-area, issue width → eval-iw-area, extensions → eval-ext-area), the 63 % Hopper-efficiency sentence, the answer boxes.
+
+### A. Scaling Across the SIMT Hierarchy (`sec:eval_hierarchy`; A.1 Threads/Warp `sec:eval_threads`)
+- **[eval-nt-speedup]**
+  - Message: Sixteen threads per warp give the highest TCU SGEMM speedup over scalar FP32, and 32 threads, the common warp size, do not improve it further.
+  - Floats: Fig. fig:threads_sweep(a) (first cite)
+  - Numbers: 3.55–6.44× TF32, 9.53–27.46× FP8 ← fig/eval_nt_iw_heatmaps.pdf
+  - Cites: —
+  - Links: ← intro (16-thread peak)
+- **[eval-nt-block]**
+  - Message: Warp-group MMA keeps the 16-thread advantage because a lane's dot product doubles from 8 to 16 threads but not from 16 to 32 (Block equations).
+  - Floats: Fig. fig:tiling_equations, fig:wgmma_operation(c), fig:wg_nt (first cite, new one-panel figure)
+  - Numbers: blocks 4×2×2 / 4×4×4 / 8×4×4, 4/8/8 MACs per lane; A lines 16 → 32 per SS step; 16 threads 11–19 % ahead of 32 in SS, 3.48 vs 3.14 at NRC 32, level in RS ← part4 results/paper_numbers.json h100_bfix.q2.per_lane (fig/src/wg_nt.py asserts)
+  - Cites: —
+  - Links: ← eval-nt-speedup
+- **[eval-nt-area]**
+  - Message: Thirty-two threads spend twice the TCU area of 16 for less speedup: the TCU grows at every step, the speedup follows only the per-unit dot-product growth.
+  - Floats: Fig. fig:asic_nt (first cite, moved from the ASIC subsection)
+  - Numbers: TCU ×1.95 / ×3.43 / ×2.00, 91.7 kµm² ← fig/src/asic_runs.csv; BF16 speedup −3–6 %, ×1.55–1.86, −21–38 % ← fig:threads_sweep(a). TCU share sentence (4.2–9.6 %, 0.165–0.960 mm², 8.0 %, 40.6 %) dropped
+  - Cites: —
+  - Links: ← meth-asic
+### A.2 Warps/Warpgroup (Issue Width) (`sec:eval_iw`)
+- **[eval-iw-speedup]**
+  - Message: A wider issue speeds up the kernel with diminishing returns beyond an issue width of four.
+  - Floats: Fig. fig:iw_sweep(b)
+  - Numbers: 1.21–1.48× at 2, up to 1.84× at 4, 2.02× at 8 ← heatmap (b) (`% TODO(ispass)` IW-8 row)
+  - Cites: —
+  - Links: → eval-iw-issue
+- **[eval-iw-issue]**
+  - Message: Instruction issue bounds the kernel, because the core's front end fetches one warp instruction per cycle, while each warp-group MMA escapes the bound through its 2 NRC micro-ops.
+  - Floats: —
+  - Numbers: 2.1–2.5 %, IPC 0.42–0.44, banks 1.5–1.7 %, 2.4–2.5× / 3.2–3.5× / 3.6–3.9×, 93–99 % ← SMEM_BW_IW.md, IW_NW_SWEEP.md, iw_nw_sweep.json; SimX core.cpp:330-358
+  - Cites: —
+  - Links: ← intro (front end limits a wider warpgroup)
+- **[eval-iw-area]**
+  - Message: The TCU doubles with each doubling of the issue width while the speedup saturates beyond four, so an issue width of four is the practical optimum.
+  - Floats: Fig. fig:iw_area_scaling (first cite, moved from the ASIC subsection)
+  - Numbers: 58.6 / 115.6 / 230.6 kµm², estimated 455–462 at IW 8 ← fig/src/asic_iw.py (standalone TCU, NT 16); speedups 1.37–1.41 / 1.67–1.71 / 1.70–1.81 not printed (IW-8 conflict with fig:iw_sweep(b))
+  - Cites: —
+  - Links: ← eval-iw-speedup, eval-iw-issue
+
+### B. Tensor-Core Extensions (`sec:eval_sparse`)
+- **[eval-sparse-sym]** (B.1 "Sparse Tensor Cores", `sec:eval_sparse_sym`, text unchanged)
+  - Message: Sparsity speeds up the asymmetric 2:4 layouts more than the symmetric ones, because only the asymmetric layouts halve the micro-ops of a sparse WMMA.
+  - Floats: Fig. fig:sparse_sym_sweep (first cite)
+  - Numbers: 1.24–1.78×, 11 of 12 rows, 1.45 vs 1.37; 256/512: 1.21–1.77×, 17 of 18 / 18; 4 threads 0.71–0.83×; 16 threads 0.91–1.45× (unchanged)
+  - Cites: —
+  - Links: ← intro (asymmetric > symmetric); ← sec:design_sparse
+- **[eval-roofline]** (B.2 "Roofline Model Performance Analysis", `sec:eval_roofline`, moved from A)
+  - Message: WGMMA with DXA, 2:4 sparsity and the 2K-wide FEDP raise the throughput of a 512³ SGEMM, and WGMMA raises its arithmetic intensity through larger tiles and shared-memory reuse.
+  - Floats: Fig. fig:roofline (first cite)
+  - Numbers: 4.54 → 16.04 FLOP/byte, 71.22 → 179.17 FLOP/cyc, 2.52×; 157.72, 239.66, 180.48, 268.85 FLOP/cyc; 1.50×, 3.77× (unchanged); configuration in words (32 threads, 64 warps, IW 4, four DXA workers, 64 KB, 1024 B/cycle) instead of "closely modeling an H100 SM"
+  - Cites: —
+  - Links: — (`% TODO(ispass)`: every point lies right of the ridge; the "memory-bound" claim needs a source)
+- **[eval-ext-area]** (B.3 "Area Cost of the Tensor-Core Extensions", from the ASIC subsection)
+  - Message: Each extension costs little area: 2:4 sparsity 10 % of the TCU, warp-group MMA with DXA 3.9 % of the core (mostly DXA), the 2K-wide FEDP 34 % of the TCU.
+  - Floats: Fig. fig:asic_breakdown (first cite)
+  - Numbers: 1,745 µm² (10 %), 0.4 %; 11,419 µm² (3.9 %), 3.2 % power, 9,285, 1,571 µm²; 34 % (6,254 µm²), 2.1 %, 0.8 % power ← asic_e3d_breakdown.csv
+  - Cites: —
+  - Links: ← meth-asic
+
+### C. Tensor Core Design Space Exploration (`sec:eval_wgmma`)
+- **[eval-nrc]** (C.1 `sec:eval_nrc`)
+  - Message: More accumulator registers flatten the growth of WGMMA cycles with K; the H100's curves show the same trend as a reference.
+  - Floats: Fig. fig:nrc_h100 (first cite, unchanged, H100 curves kept)
+  - Numbers: 5.52× (NRC 8), 5.09× (NRC 16), 3.00× (NRC 32) at K 2048, H100 WGMMA 3.05× ← fig/src/nrc_h100_scaling.csv
+  - Cites: — (luo2025… dropped with the 63 % sentence)
+  - Links: ← meth-platform, meth-config, meth-h100
+- **[eval-fedp2k]** (C.2 `sec:eval_fedp2k`, unchanged)
+  - Message: The 2K-wide FEDP cuts instructions and cycles by about a third, which outweighs its deeper pipeline and setup micro-op.
+  - Floats: Fig. fig:fedp2k_sweep (first cite)
+  - Numbers: 31–33 %, 28–30 %, ≤ 3.1 %, < 1 % (TODOs kept)
+  - Cites: —
+  - Links: ← intro contribution (2K-wide FEDP)
+
+### D. FPGA Design Flow (`sec:eval_fpga`, unchanged)
+- **[eval-fpga-setup]**
+  - Message: FourShadow runs on an Alveo U55C at 200 MHz with one 16×8 core and four Ten-Four blocks, and the TCU takes 40.6 % of the core's LUTs.
+  - Floats: Tables tab:fpga-config, tab:tcu-parts (first cite)
+  - Numbers: 40.6 / 23.1 / 22.7 / 5.4 / 3.2 / 2.5 / 1.4 / 0.9 %
+  - Cites: rout2026tenfouropensourcefuseddot
+  - Links: —
+- **[eval-fpga-e2e]**
+  - Message: WGMMA speeds up GEMM-dominated workloads end to end by up to about ten times over the dense WMMA baseline, sparsity adds 1.03–1.30×, and the gains exceed the single-tile ones because WGMMA hides the FPGA's memory latency.
+  - Floats: Fig. fig:e2e_fpga (first cite)
+  - Numbers: 10.28 / 10.18 / 7.76 / 4.24 / 3.13 / 1.71 / 1.05×; ≤ 1.12×, 1.51×; 1.03–1.30×, 12.74 / 12.39 / 4.72×; 1.75× vs 1.01×; ≤ 9 %
+  - Cites: —
+  - Links: ← intro contribution (10.18×, 7.76×)
+
 ## Float map (Section III)
 | float | label | source | first-citing id | lands |
 |---|---|---|---|---|
@@ -176,3 +306,19 @@ and 2:4 rows of the tensor core it belongs to), and anything about CoopWarp beyo
 | float | label | source | first-citing id | lands |
 |---|---|---|---|---|
 | Table I, one-column `table`, placement `[b]` | tab:related_work_comparison | 2_5_related_work.tex (moved from 1_intro.tex) | rel-prior (the Introduction cites it first) | PDF p. 4 bottom of the right column, below the end of Section IV (source at the end of the section, after rel-close). Section IV now fits in p. 4 right, so a `[t]` table floats above the IV heading onto the top of that column; `[b]` keeps it after the section text |
+
+## Float map (Sections VI and VII), build of this commit
+| float | label | source | first-citing id | lands |
+|---|---|---|---|---|
+| Table II | tab:config | 3_5_experimental_methodology.tex | meth-config | PDF p. 9 L |
+| Fig. 7, heatmaps (a)(b) | fig:threads_sweep, fig:iw_sweep | 4_eval.tex | eval-nt-speedup | p. 9 R top |
+| Fig. 8, one panel, `fig/wg_nt.pdf` (script `fig/src/wg_nt.py`) | fig:wg_nt | 4_eval.tex | eval-nt-block | p. 10 L top |
+| Fig. 9 | fig:asic_nt | 4_eval.tex | eval-nt-area | p. 10 L, under Fig. 8 |
+| Fig. 10 | fig:iw_area_scaling | 4_eval.tex | eval-iw-area | p. 10 R top |
+| Fig. 11 | fig:sparse_sym_sweep | 4_eval.tex | eval-sparse-sym | p. 10 R, under Fig. 10 |
+| Fig. 12 | fig:roofline | 4_eval.tex | eval-roofline | p. 11 L top |
+| Fig. 13 | fig:asic_breakdown | 4_eval.tex | eval-ext-area | p. 11 L, under Fig. 12 |
+| Fig. 14 | fig:nrc_h100 | 4_eval.tex | eval-nrc | p. 11 R top |
+| Fig. 15 | fig:fedp2k_sweep | 4_eval.tex | eval-fedp2k | p. 11 R, under Fig. 14 |
+| Tables III, IV | tab:fpga-config, tab:tcu-parts | 4_eval.tex | eval-fpga-setup | p. 12 L |
+| Fig. 16 | fig:e2e_fpga | 4_eval.tex | eval-fpga-e2e | p. 12 R top |
