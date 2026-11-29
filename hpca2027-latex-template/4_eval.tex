@@ -13,7 +13,7 @@ further. This shows that Tensor Core scaling is non-monotonic with warp width
 and depends significantly on tile geometry and pipeline utilization.
 
 % P:eval-nt-block
-Warp-group MMA keeps this advantage, as the Block equations of Fig.~\ref{fig:tiling_equations} show. Eqs.~(\ref{eq:block_cap})--(\ref{eq:block_tc}) arrange the $\mathit{block\_cap}{=}\mathit{NT}$ FEDP units of a micro-op as a near-square $\mathit{tcM}{\times}\mathit{tcN}$ grid, and each lane's dot product is $\mathit{tcK}{=}\mathit{block\_cap}/\max(\mathit{tcM},\mathit{tcN})$ words: the block is $4{\times}2{\times}2$, $4{\times}4{\times}4$ and $8{\times}4{\times}4$ at 8, 16 and 32 threads, or 4, 8 and 8 FP16 multiply-accumulates (MACs) per lane and micro-op. A warp issues $2\,\mathit{NRC}$ micro-ops per dense step at every $\mathit{NT}$ (Fig.~\ref{fig:wgmma_operation}(c)), each at a fixed cost, plus about one cycle per 64-byte operand line. A lane's work thus doubles from 8 to 16 threads but not from 16 to 32, where only $\mathit{tcM}$ doubles, and with it $A$: 16 to 32 shared-memory lines per SS step ($\mathit{IW}{=}4$, $\mathit{NRC}{=}32$). In MACs per cycle over the warpgroup's $\mathit{IW}{\times}\mathit{NT}$ threads, from back-to-back FP16 warp-group MMAs at (IW-4, NW-4), 16 threads is 11--19\% ahead of 32 in SS mode (3.48 against 3.14 at $\mathit{NRC}{=}32$, Fig.~\ref{fig:wg_nt}) and level in RS mode. The 16-thread peak thus follows from the per-lane dot product, which stops growing beyond 16 threads.
+Warp-group MMA keeps this advantage, as the Block equations of Fig.~\ref{fig:tiling_equations} show. Eqs.~(\ref{eq:block_cap})--(\ref{eq:block_tc}) arrange the $\mathit{block\_cap}{=}\mathit{NT}$ FEDP units of a micro-op as a near-square $\mathit{tcM}{\times}\mathit{tcN}$ grid, and each lane's dot product is $\mathit{tcK}{=}\mathit{block\_cap}/\max(\mathit{tcM},\mathit{tcN})$ words: the block is $4{\times}2{\times}2$, $4{\times}4{\times}4$ and $8{\times}4{\times}4$ at 8, 16 and 32 threads, or 4, 8 and 8 FP16 multiply-accumulates (MACs) per lane and micro-op. A warp issues $2\,\mathit{NRC}$ micro-ops per dense step at every $\mathit{NT}$ (Fig.~\ref{fig:wgmma_operation}(c)), each at a fixed cost, plus about one cycle per 64-byte operand line. A lane's work thus doubles from 8 to 16 threads but not from 16 to 32, where only $\mathit{tcM}$ doubles, and with it $A$: 16 to 32 shared-memory lines per SS step ($\mathit{IW}{=}4$, $\mathit{NRC}{=}32$). In MACs per cycle over the warpgroup's $\mathit{IW}{\times}\mathit{NT}$ threads, from back-to-back FP16 warp-group MMAs at (IW-4, NW-4), 16 threads is 11--19\% ahead of 32 in SS mode (3.48 against 3.14 at $\mathit{NRC}{=}32$, Fig.~\ref{fig:wg_nt_sparse}(a)) and level in RS mode. The 16-thread peak thus follows from the per-lane dot product, which stops growing beyond 16 threads.
 
 \begin{figure}
     \centering
@@ -27,26 +27,19 @@ Warp-group MMA keeps this advantage, as the Block equations of Fig.~\ref{fig:til
     \label{fig:iw_sweep}
 \end{figure}
 
+% P:eval-nt-area
+In ASAP7, the TCU grows by 1.95$\times$, 3.43$\times$ and 2.00$\times$ from 4 to 8, 16 and 32 threads per warp, at 16 warps and $\mathit{IW}{=}1$ (Fig.~\ref{fig:asic_area}(a), Section~\ref{sec:eval_asic}): each step doubles the FEDP units, and the step from 8 to 16 threads also doubles each unit's dot product. The BF16 speedup of Fig.~\ref{fig:threads_sweep}(a) follows only the latter: it falls by 3--6\% from 4 to 8 threads, rises by 1.55--1.86$\times$ at 16, and falls by 21--38\% at 32 while the TCU doubles to 91.7\,k$\mu$m$^2$. Thirty-two threads thus spend twice the TCU area of 16 for less speedup.
+% Source: fig/src/asic_runs.csv (E1-NT4..NT32 tcu_um2 6852 / 13384 / 45972 / 91747); speedups from fig:threads_sweep(a) BF16 row.
+
+% float placed after VII-A1: renders at the top of the column beside VII-A2 and VII-B1 (p. 9 R at this commit)
 \begin{figure}[t]
     \centering
     \includegraphics[width=\columnwidth]
-    {hpca2027-latex-template/fig/wg_nt.pdf}
-    \caption{Warp-group MMA throughput per thread against threads per warp
-    at (IW-4, NW-4), lines labelled by mode and $\mathit{NRC}$.}
-    \label{fig:wg_nt}
-\end{figure}
-
-% P:eval-nt-area
-In ASAP7, the TCU grows by 1.95$\times$, 3.43$\times$ and 2.00$\times$ from 4 to 8, 16 and 32 threads per warp, at 16 warps and $\mathit{IW}{=}1$ (Fig.~\ref{fig:asic_nt}, Section~\ref{sec:eval_asic}): each step doubles the FEDP units, and the step from 8 to 16 threads also doubles each unit's dot product. The BF16 speedup of Fig.~\ref{fig:threads_sweep}(a) follows only the latter: it falls by 3--6\% from 4 to 8 threads, rises by 1.55--1.86$\times$ at 16, and falls by 21--38\% at 32 while the TCU doubles to 91.7\,k$\mu$m$^2$. Thirty-two threads thus spend twice the TCU area of 16 for less speedup.
-% Source: fig/src/asic_runs.csv (E1-NT4..NT32 tcu_um2 6852 / 13384 / 45972 / 91747); speedups from fig:threads_sweep(a) BF16 row.
-
-\begin{figure}
-    \centering
-    \includegraphics[width=\linewidth,trim=0 5 0 0,clip]
-    {hpca2027-latex-template/fig/asic_nt_area_speedup.pdf}
-    \caption{BF16 SGEMM speedup over scalar FP32 against TCU area
-    across threads per warp (16 warps, $\mathit{IW}{=}1$).}
-    \label{fig:asic_nt}
+    {hpca2027-latex-template/fig/wg_nt_sparse.pdf}
+    \caption{(a)~Warp-group MMA throughput per thread, lines labelled by
+    mode and $\mathit{NRC}$. (b)~Dense-over-sparse speedup of a
+    $128{\times}128{\times}K$ GEMM with warp-level MMA at (IW-1, NW-4).}
+    \label{fig:wg_nt_sparse}
 \end{figure}
 
 \subsubsection{Warps/Warpgroup (Issue Width)}\label{sec:eval_iw}
@@ -62,35 +55,15 @@ The returns diminish because instruction issue, not the tensor core or shared me
 % Sources: 00_doc/vortex-wgdxa2k/results/SMEM_BW_IW.md (staging IPC, banks), IW_NW_SWEEP.md sections 2 and 4 (NW-4 IPC 0.416-0.437, bank use 0.015-0.017) + iw_nw_sweep.json (diagonal, sched. busy); fetch: SimX core.cpp:330-358.
 
 % P:eval-iw-area
-Synthesized alone at 16 threads per warp, the TCU grows almost linearly in area with the issue width (Fig.~\ref{fig:iw_area_scaling}), from 58.6 to 115.6 and 230.6\,k$\mu$m$^2$ at $\mathit{IW}{=}1$, 2 and 4, and to an estimated 455--462\,k$\mu$m$^2$ at $\mathit{IW}{=}8$. Each doubling of the issue width thus doubles the TCU while the speedup saturates beyond four, so $\mathit{IW}{=}4$ is the practical optimum: beyond it the core's instruction front end, not arithmetic capacity, limits a wider warpgroup.
-% Source: fig/src/asic_iw.py (standalone-TCU ASAP7 synthesis at NT 16; IW 8 projected from IW <= 4). The speedups of fig:iw_area_scaling are not printed: its IW-8 point conflicts with fig:iw_sweep(b) (TODO above).
-
-\begin{figure}
-    \centering
-    \includegraphics[width=\linewidth,trim=0 5 0 0,clip]
-    {hpca2027-latex-template/fig/iw_area_speedup_short.pdf}
-    \caption{WGMMA speedup over $\mathit{IW}{=}1$ against TCU
-    area at $\mathit{NT}{=}16$.}
-    \label{fig:iw_area_scaling}
-\end{figure}
+Synthesized alone at 16 threads per warp, the TCU grows almost linearly in area with the issue width (Fig.~\ref{fig:asic_area}(b)), from 58.6 to 115.6 and 230.6\,k$\mu$m$^2$ at $\mathit{IW}{=}1$, 2 and 4, and to an estimated 455--462\,k$\mu$m$^2$ at $\mathit{IW}{=}8$. Each doubling of the issue width thus doubles the TCU while the speedup saturates beyond four, so $\mathit{IW}{=}4$ is the practical optimum: beyond it the core's instruction front end, not arithmetic capacity, limits a wider warpgroup.
+% Source: fig/src/asic_area_speedup.py (b) (= asic_iw.py; standalone-TCU ASAP7 synthesis at NT 16; IW 8 projected from IW <= 4). The speedups of fig:asic_area(b) are not printed: its IW-8 point conflicts with fig:iw_sweep(b) (TODO above).
 
 \subsection{Tensor-Core Extensions}\label{sec:eval_sparse}
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.9\linewidth]
-    {hpca2027-latex-template/fig/sparse_sym_asym_iw1_nw4.pdf}
-    \caption{Dense-over-sparse speedup of a $128{\times}128{\times}K$ GEMM
-    with warp-level MMA at (IW-1, NW-4), from total kernel cycles on SimX.
-    Each cell prints the speedup; cells below 1 (sparse slower than dense)
-    are grey, cells above 1 red.}
-    \label{fig:sparse_sym_sweep}
-\end{figure}
 
 \subsubsection{Sparse Tensor Cores}\label{sec:eval_sparse_sym}
 % P:eval-sparse-sym
 Sparsity speeds up the asymmetric layouts in every cell of
-Fig.~\ref{fig:sparse_sym_sweep} and the symmetric layouts less. The 8- and
+Fig.~\ref{fig:wg_nt_sparse}(b) and the symmetric layouts less. The 8- and
 32-thread cells span 1.24--1.78$\times$, with the maximum for TF32 at
 $K{=}1024$ and 8 threads, and both symmetric cells sit below both
 asymmetric cells in 11 of 12 rows (the exception: TF32 at $K{=}256$,
@@ -103,6 +76,17 @@ ordering follows Section~\ref{sec:design_sparse}: only the asymmetric
 layouts halve the micro-ops of a sparse WMMA. The symmetric layouts keep
 the dense micro-op count, which therefore explains neither the 4-thread
 loss nor the 16-thread gain; their source is not isolated.
+
+% float placed late (cited in VII-A1 and VII-A2): its source here renders it at the top of the column after VII-A2 (p. 10 L at this commit); earlier it shares a column with fig:wg_nt_sparse
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]
+    {hpca2027-latex-template/fig/asic_area_speedup.pdf}
+    \caption{Speedup against TCU area: (a)~BF16 SGEMM over scalar FP32
+    across threads per warp; (b)~WGMMA over $\mathit{IW}{=}1$ across issue
+    widths.}
+    \label{fig:asic_area}
+\end{figure}
 
 \begin{figure}
     \centering

@@ -1,6 +1,6 @@
 # FourShadow (ISPASS 2027): outline
-Synced with: the commit that rewrites the abstract, Introduction and Conclusion without Q1 (ISPASS); captured so far: abstract, Sections I, II, III, IV, VI, VII and VIII (Conclusion).
-The other sections carry no `% P:` anchors yet and are to be captured before their next structural change.
+Synced with: the commit that removes V-G Programming Model and merges four Evaluation figures into two (ISPASS); captured: every section
+(abstract, I–VIII; Section V captured in that commit, before its structural change).
 Check: `main.tex` inputs files relative to the repo root, so run the check on a copy of `main.tex` placed at the repo root
 (e.g. in a scratch copy of the repo): `python3 <skill-dir>/scripts/check_outline.py outline.md main_check.tex`.
 
@@ -227,6 +227,164 @@ and 2:4 rows of the tensor core it belongs to), and anything about CoopWarp beyo
   - Cites: —
   - Links: ← rel-limit-motivation, rel-limit-implementation; → sec:motivation, sec:design
 
+## V. FourShadow Design  (hpca2027-latex-template/3_methodology.tex)
+Captured 2026-11-29 from the source, then changed (user via main): V-G "Programming Model" and its figure (fig:sw_integrationv4,
+Fig. 6; PDF stays in fig/) removed with its paragraphs (exposed primitives, metadata packing, operand and metadata delivery, tile
+stride) and the commented-out ISA table and encoding text; the tile-stride fact moved into design-wg-buffers as one sentence; the
+roadmap now ends at sec:design_sparse; the overview no longer points to a programming model; the sparse-B reason stays inline
+("the four registers a micro-op names", spelled out as A, B, C, D in design-sp-sym).
+
+- **[design-roadmap]** (section opener, no head)
+  - Message: The section first describes the base tensor core, the issue width with its warpgroups and shared memory, and then FourShadow.
+  - Floats: —
+  - Numbers: —
+  - Cites: —
+  - Links: → sec:bg_tcu … sec:bg_smem, sec:design_overview … sec:design_sparse
+- **[design-tcu-unit]** (V-A "Base Tensor Core", `sec:bg_tcu`)
+  - Message: The base tensor core is the TCU, a functional unit in each core's execute stage that shares the core's front end, register file, shared memory and caches and executes WMMA.
+  - Floats: fig:figure_integration (cited)
+  - Numbers: —
+  - Cites: —
+  - Links: → design-overview
+- **[design-tcu-wmma]**
+  - Message: WMMA computes D = AB + C on a grid of FEDP units, each computing one output element (Eq. eq:fedp).
+  - Floats: —
+  - Numbers: —
+  - Cites: —
+  - Links: —
+- **[design-tcu-tile]**
+  - Message: A WMMA instruction operates on a tile divided into blocks, one per micro-op; the tiling equations derive tile, block and micro-op count from NT.
+  - Floats: Fig. fig:tiling_equations (first cite)
+  - Numbers: NT = 8 running example
+  - Cites: —
+  - Links: → eval-nt-block (Block equations)
+- **[design-tcu-regmap]** "Matrix-Register Mapping:"
+  - Message: The base tensor core uses 24 of the 32 floating-point registers, eight each for A, B and C/D, and a tile is what one WMMA covers within that budget.
+  - Floats: Fig. fig:figure_register_mapping (first cite)
+  - Numbers: 32 registers, NR = 8, 8×8×8 (NT 8) and 8×4×4 (NT 4) tiles
+  - Cites: —
+  - Links: → design-sp-asym
+- **[design-tcu-mapping]** "Thread-FEDP Mapping:"
+  - Message: A block is a tcM×tcN grid of FEDP units with tcK-word dot products; asymmetric configurations pack two B blocks per register, symmetric ones fill a register; the steps count the micro-ops.
+  - Floats: fig:tiling_equations, fig:figure_register_mapping
+  - Numbers: blocks 4×2×2 (NT 8), 2×2×2 (NT 4), 8×4×{4,8,16} (NT 32); (2,4,4) steps, 32 and 16 micro-ops
+  - Cites: —
+  - Links: → design-sp-asym, eval-sparse-sym
+- **[design-tcu-fedp]** "FEDP Microarchitecture & Datatypes:"
+  - Message: The FEDP is Ten-Four, a four-stage unit that supports seven input formats with FP32 or INT32 accumulation, each enabled at compile time.
+  - Floats: —
+  - Numbers: four stages, four cycles
+  - Cites: rout2026tenfouropensourcefuseddot
+  - Links: —
+- **[design-iw-def]** (V-B "Issue Width and Warpgroups", `sec:bg_issue`)
+  - Message: The issue width is the number of warps a core issues from per cycle, one per issue slot.
+  - Floats: —
+  - Numbers: —
+  - Cites: —
+  - Links: —
+- **[design-iw-blocks]**
+  - Message: Each issue slot has one tensor block, the warps that issue together form a warpgroup, and NVIDIA's point corresponds to NT 32 and an issue width of four.
+  - Floats: —
+  - Numbers: 32 threads, four warps
+  - Cites: luo2025dissectingnvidiahopperarchitecture
+  - Links: → design-wg-warpgroup
+- **[design-smem-banks]** (V-C "Shared Memory and DXA", `sec:bg_smem`)
+  - Message: Shared memory is a per-core scratchpad of NT banks, one per thread of a warp.
+  - Floats: —
+  - Numbers: 2 KB per bank, 8 KB floor; 8/16/32/64 KB
+  - Cites: —
+  - Links: —
+- **[design-smem-dxa]**
+  - Message: A kernel fills shared memory with ordinary loads and stores or through DXA, Vortex's counterpart of NVIDIA's TMA.
+  - Floats: —
+  - Numbers: —
+  - Cites: nvidia2022hopper
+  - Links: → design-wg-operands
+- **[design-overview]** (V-D "Overview of FourShadow", `sec:design_overview`)
+  - Message: FourShadow adds the warp-group tensor core and the sparse tensor core to the base tensor core; the datapath figure shows both.
+  - Floats: Fig. fig:figure_integration (figure*, source before V-D)
+  - Numbers: —
+  - Cites: —
+  - Links: → design-wg-*, design-sp-*
+- **[design-wg-warpgroup]** (V-E "Warp-group Tensor Core", `sec:design_wgmma`) "Warpgroup and tensor blocks."
+  - Message: WGMMA lets the warps of a warpgroup compute one matrix product, each warp on its own tensor block; all warps read the same B, so the warpgroup extends M only.
+  - Floats: Fig. fig:wgmma_operation (first cite)
+  - Numbers: NT 32, IW 4: four 8×4 blocks, 64-row tile
+  - Cites: —
+  - Links: ← design-iw-blocks
+- **[design-wg-tile]** "Tile and micro-ops."
+  - Message: Each warp's sequencer expands WGMMA into micro-ops over a per-warp tile two blocks deep in M and K whose N extent NRC sets (Eq. eq:wg_tile).
+  - Floats: fig:wgmma_operation(c)
+  - Numbers: NRC ∈ {8,16,32}; 64×16×16 (16 micro-ops) and 64×64×16 (64)
+  - Cites: —
+  - Links: → eval-nt-block, eval-nrc
+- **[design-wg-operands]** "Operands and descriptors."
+  - Message: B always comes from shared memory, A from shared memory (SS) or registers (RS), named by 32-bit descriptors in x10/x11; NRC 32 fills the register file and is SS only.
+  - Floats: fig:wgmma_operation(a)
+  - Numbers: 16-bit offset, 16-bit stride; f24–f27; NRC ≤ 16 in RS
+  - Cites: —
+  - Links: ← design-smem-dxa
+- **[design-wg-buffers]** "Tile buffers and the shared-memory port."
+  - Message: Private A buffers and one shared B buffer read shared memory through one bank-row port, so one B fetch serves every tensor block; each warp's A section is padded to a whole bank row.
+  - Floats: fig:wgmma_operation(b)(c), fig:figure_integration
+  - Numbers: eight tensor operations per B refill at IW 4; one B tile per warpgroup, 1.00 at IW 4; IW+1 buffers
+  - Cites: —
+  - Links: → sec:eval_wgmma (tile-stride sentence moved here from the removed V-G)
+- **[design-wg-consistency]** "Consistency without a barrier."
+  - Message: Three checks (issue-slot lock, single-CTA gate, B-key match) keep the shared state consistent without cycle-level synchronization.
+  - Floats: fig:wgmma_operation(b), fig:figure_integration
+  - Numbers: —
+  - Cites: —
+  - Links: —
+- **[design-wg-fedp2k]** "2K-wide FEDP."
+  - Message: The 2K-wide FEDP doubles the dot-product length, so one micro-op consumes both K blocks and the dense K steps go from two to one.
+  - Floats: —
+  - Numbers: —
+  - Cites: —
+  - Links: → eval-fedp2k
+- **[design-wg-fedp2k-modes]** (no head)
+  - Message: SS mode takes both halves from the tile buffers, dense RS adds one setup micro-op, WMMA and sparse WGMMA run unchanged, and the design stops at 2K.
+  - Floats: —
+  - Numbers: f(24+2m), f(25+2m)
+  - Cites: —
+  - Links: —
+- **[design-wg-alternatives]** "Explored alternatives."
+  - Message: The evaluation also covers an eight-cycle FEDP pipeline and descriptors held in the TCU SRAM (TODO(ispass) on both).
+  - Floats: —
+  - Numbers: four → eight cycles
+  - Cites: —
+  - Links: → sec:eval_wgmma
+- **[design-sp-def]** (V-F "Sparse Tensor Core", `sec:design_sparse`) "2:4 Structured Sparsity."
+  - Message: The sparse tensor core executes WMMA and WGMMA on a 2:4-pruned A stored compressed with metadata; B stays dense.
+  - Floats: —
+  - Numbers: —
+  - Cites: —
+  - Links: —
+- **[design-sp-uarch]** "Microarchitecture."
+  - Message: A sparse MUX array selects, per row of A, the B candidates its metadata marks, so compressed A reaches the FEDP arrays as stored and the K steps halve.
+  - Floats: fig:figure_integration
+  - Numbers: metadata 1001 → b0, b3
+  - Cites: —
+  - Links: —
+- **[design-sp-metadata]** "Sparse Metadata Flow."
+  - Message: One warp-level TCU_LD loads the metadata into every tensor block's SRAM, and a reserved scoreboard bit orders it before every sparse MMA.
+  - Floats: —
+  - Numbers: one 32-bit word per lane
+  - Cites: —
+  - Links: —
+- **[design-sp-asym]** "Asymmetric vs. Symmetric Configurations."
+  - Message: The halved K steps halve the micro-ops only in the asymmetric configurations, because there the doubled B block still fits the one B register a micro-op names.
+  - Floats: fig:figure_register_mapping(a)
+  - Numbers: NT ∈ {2,8,32}; xtileK 8 → 4, k steps 4 → 2, micro-ops 32 → 16
+  - Cites: —
+  - Links: → eval-sparse-sym
+- **[design-sp-sym]** (no head)
+  - Message: In the symmetric configurations a micro-op cannot name a second B register (its four fields hold A, B, C, D), so tcN halves and the micro-op count stays.
+  - Floats: fig:figure_register_mapping(b)
+  - Numbers: 2×2 words; tcN 2 → 1, n steps 2 → 4, k steps 2 → 1, 16 micro-ops
+  - Cites: —
+  - Links: → eval-sparse-sym
+
 ## VI. Methodology  (hpca2027-latex-template/3_5_experimental_methodology.tex)
 Rules (user via main, 2026-11-29, ISPASS redirect): no NVIDIA comparison; the H100 appears only as the reference trend of the NRC figure
 (sec:eval_nrc); the RTX 5080 column and the warp-level comparison are gone; the ASIC setup moved here from the Evaluation.
@@ -279,13 +437,13 @@ threads → eval-nt-area, issue width → eval-iw-area, extensions → eval-ext-
   - Links: ← intro (16-thread peak)
 - **[eval-nt-block]**
   - Message: Warp-group MMA keeps the 16-thread advantage because a lane's dot product doubles from 8 to 16 threads but not from 16 to 32 (Block equations).
-  - Floats: Fig. fig:tiling_equations, fig:wgmma_operation(c), fig:wg_nt (first cite, new one-panel figure)
-  - Numbers: blocks 4×2×2 / 4×4×4 / 8×4×4, 4/8/8 MACs per lane; A lines 16 → 32 per SS step; 16 threads 11–19 % ahead of 32 in SS, 3.48 vs 3.14 at NRC 32, level in RS ← part4 results/paper_numbers.json h100_bfix.q2.per_lane (fig/src/wg_nt.py asserts)
+  - Floats: Fig. fig:tiling_equations, fig:wgmma_operation(c), fig:wg_nt_sparse(a) (first cite; merged figure, (b) = the sparse heatmap)
+  - Numbers: blocks 4×2×2 / 4×4×4 / 8×4×4, 4/8/8 MACs per lane; A lines 16 → 32 per SS step; 16 threads 11–19 % ahead of 32 in SS, 3.48 vs 3.14 at NRC 32, level in RS ← part4 results/paper_numbers.json h100_bfix.q2.per_lane (fig/src/wg_nt_sparse.py asserts)
   - Cites: —
   - Links: ← eval-nt-speedup
 - **[eval-nt-area]**
   - Message: Thirty-two threads spend twice the TCU area of 16 for less speedup: the TCU grows at every step, the speedup follows only the per-unit dot-product growth.
-  - Floats: Fig. fig:asic_nt (first cite, moved from the ASIC subsection)
+  - Floats: Fig. fig:asic_area(a) (first cite; merged figure, (b) = issue width)
   - Numbers: TCU ×1.95 / ×3.43 / ×2.00, 91.7 kµm² ← fig/src/asic_runs.csv; BF16 speedup −3–6 %, ×1.55–1.86, −21–38 % ← fig:threads_sweep(a). TCU share sentence (4.2–9.6 %, 0.165–0.960 mm², 8.0 %, 40.6 %) dropped
   - Cites: —
   - Links: ← meth-asic
@@ -304,15 +462,15 @@ threads → eval-nt-area, issue width → eval-iw-area, extensions → eval-ext-
   - Links: ← intro (front end limits a wider warpgroup)
 - **[eval-iw-area]**
   - Message: The TCU doubles with each doubling of the issue width while the speedup saturates beyond four, so an issue width of four is the practical optimum.
-  - Floats: Fig. fig:iw_area_scaling (first cite, moved from the ASIC subsection)
-  - Numbers: 58.6 / 115.6 / 230.6 kµm², estimated 455–462 at IW 8 ← fig/src/asic_iw.py (standalone TCU, NT 16); speedups 1.37–1.41 / 1.67–1.71 / 1.70–1.81 not printed (IW-8 conflict with fig:iw_sweep(b))
+  - Floats: Fig. fig:asic_area(b)
+  - Numbers: 58.6 / 115.6 / 230.6 kµm², estimated 455–462 at IW 8 ← fig/src/asic_area_speedup.py (b) (= asic_iw.py; standalone TCU, NT 16); speedups 1.37–1.41 / 1.67–1.71 / 1.70–1.81 not printed (IW-8 conflict with fig:iw_sweep(b))
   - Cites: —
   - Links: ← eval-iw-speedup, eval-iw-issue
 
 ### B. Tensor-Core Extensions (`sec:eval_sparse`)
 - **[eval-sparse-sym]** (B.1 "Sparse Tensor Cores", `sec:eval_sparse_sym`, text unchanged)
   - Message: Sparsity speeds up the asymmetric 2:4 layouts more than the symmetric ones, because only the asymmetric layouts halve the micro-ops of a sparse WMMA.
-  - Floats: Fig. fig:sparse_sym_sweep (first cite)
+  - Floats: Fig. fig:wg_nt_sparse(b) (merged figure; heatmap redrawn from part4 results/sym_asym_heatmap.json, fig/src/wg_nt_sparse.py)
   - Numbers: 1.24–1.78×, 11 of 12 rows, 1.45 vs 1.37; 256/512: 1.21–1.77×, 17 of 18 / 18; 4 threads 0.71–0.83×; 16 threads 0.91–1.45× (unchanged)
   - Cites: —
   - Links: ← intro (asymmetric > symmetric); ← sec:design_sparse
@@ -367,21 +525,20 @@ threads → eval-nt-area, issue width → eval-iw-area, extensions → eval-ext-
 |---|---|---|---|---|
 | Table I, one-column `table`, placement `[b]` | tab:related_work_comparison | 2_5_related_work.tex (moved from 1_intro.tex) | rel-prior (the Introduction cites it first) | PDF p. 4 bottom of the right column, below the end of Section IV (source at the end of the section, after rel-close). Section IV now fits in p. 4 right, so a `[t]` table floats above the IV heading onto the top of that column; `[b]` keeps it after the section text |
 
-## Float map (Sections VI and VII), build of this commit
+## Float map (Sections V–VII), build of this commit (13 PDF pages, no cover; PDF page = paper page)
 | float | label | source | first-citing id | lands |
 |---|---|---|---|---|
-| Table II | tab:config | 3_5_experimental_methodology.tex | meth-config | PDF p. 9 L |
-| Fig. 7, heatmaps (a)(b) | fig:threads_sweep, fig:iw_sweep | 4_eval.tex | eval-nt-speedup | p. 9 R top |
-| Fig. 8, one panel, `fig/wg_nt.pdf` (script `fig/src/wg_nt.py`) | fig:wg_nt | 4_eval.tex | eval-nt-block | p. 10 L top |
-| Fig. 9 | fig:asic_nt | 4_eval.tex | eval-nt-area | p. 10 L, under Fig. 8 |
-| Fig. 10 | fig:iw_area_scaling | 4_eval.tex | eval-iw-area | p. 10 R top |
-| Fig. 11 | fig:sparse_sym_sweep | 4_eval.tex | eval-sparse-sym | p. 10 R, under Fig. 10 |
-| Fig. 12 | fig:roofline | 4_eval.tex | eval-roofline | p. 11 L top |
-| Fig. 13 | fig:asic_breakdown | 4_eval.tex | eval-ext-area | p. 11 L, under Fig. 12 |
-| Fig. 14 | fig:nrc_h100 | 4_eval.tex | eval-nrc | p. 11 R top |
-| Fig. 15 | fig:fedp2k_sweep | 4_eval.tex | eval-fedp2k | p. 11 R, under Fig. 14 |
-| Tables III, IV | tab:fpga-config, tab:tcu-parts | 4_eval.tex | eval-fpga-setup | p. 12 L |
-| Fig. 16 | fig:e2e_fpga | 4_eval.tex | eval-fpga-e2e | p. 12 R top |
+| Fig. 5 | fig:wgmma_operation | 3_methodology.tex | design-wg-warpgroup | p. 8 L top (Fig. 6 programming model removed; it was p. 8 R) |
+| Table II | tab:config | 3_5_experimental_methodology.tex | meth-config | p. 8 R |
+| Fig. 6, heatmaps (a)(b) | fig:threads_sweep, fig:iw_sweep | 4_eval.tex | eval-nt-speedup | p. 9 L top |
+| Fig. 7, (a) wg_nt + (b) sparse heatmap, `fig/wg_nt_sparse.pdf` (script `fig/src/wg_nt_sparse.py`) | fig:wg_nt_sparse | 4_eval.tex, source after eval-nt-area (before the A.2 heading) | eval-nt-block ((b): eval-sparse-sym) | p. 9 R top, beside A.2 and the start of B.1 (p. 9 R) |
+| Fig. 8, (a) threads + (b) issue width vs TCU area, `fig/asic_area_speedup.pdf` (script `fig/src/asic_area_speedup.py`) | fig:asic_area | 4_eval.tex, source after eval-sparse-sym (placed late, `[t]`) | eval-nt-area ((b): eval-iw-area) | p. 10 L top (cited p. 9). With its source in A it stacked under Fig. 7 in p. 9 R |
+| Fig. 9 | fig:roofline | 4_eval.tex | eval-roofline | p. 10 L, under Fig. 8 (shared column: ten floats in six columns p. 9–11) |
+| Fig. 10 | fig:asic_breakdown | 4_eval.tex | eval-ext-area | p. 10 R top |
+| Fig. 11 | fig:nrc_h100 | 4_eval.tex | eval-nrc | p. 10 R, under Fig. 10 |
+| Fig. 12 | fig:fedp2k_sweep | 4_eval.tex | eval-fedp2k | p. 11 L top |
+| Tables III, IV | tab:fpga-config, tab:tcu-parts | 4_eval.tex | eval-fpga-setup | p. 11 L (under Fig. 12), p. 11 R top |
+| Fig. 13 | fig:e2e_fpga | 4_eval.tex | eval-fpga-e2e | p. 11 R |
 
 ## VIII. Conclusion  (hpca2027-latex-template/5_conclusion.tex)
 - **[concl]** (one paragraph)
