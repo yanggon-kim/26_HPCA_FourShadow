@@ -2,7 +2,7 @@
 \label{sec:methodology}
 
 % P:meth-platform
-FourShadow is implemented in Vortex~\cite{vortex}, the open-source RISC-V GPU, and its performance is measured there: in processor cycles on SimX, the Vortex cycle-level simulator, and end to end on an FPGA; an H100 appears only as a reference trend in Section~\ref{sec:eval_nrc}, timed with \texttt{clock64}.
+FourShadow is implemented in Vortex~\cite{vortex}, the open-source RISC-V GPU, and its performance is measured there: in processor cycles on SimX, the Vortex cycle-level simulator, and end to end on an FPGA; an H100 appears only as a reference trend in Section~\ref{sec:eval_nrc}.
 
 \subsection{Hardware Configuration}\label{sec:method_hw}
 
@@ -11,29 +11,20 @@ Table~\ref{tab:config} lists the configurations; every run uses one FourShadow c
 
 \begin{table}[h]
 \centering
-\caption{FourShadow configurations and the H100 reference}
+\caption{FourShadow configurations}
 \label{tab:config}
 \footnotesize
 \setlength{\tabcolsep}{2pt}
 \renewcommand{\arraystretch}{0.95}
-\begin{tabular}{@{}l l l@{}}
+% Two parameter/value pairs per row (251.1 pt of the 252 pt column); "Vortex 3.0" in roman so the right pair fits.
+\begin{tabular}{@{}l l@{\hspace{10pt}}l l@{}}
 \toprule
- & \textbf{FourShadow} & \textbf{H100 SXM} \\
-\midrule
-Threads/warp (NT) & 4, 8, 16, 32 (\ref{sec:eval_threads}) & 32 \\
-Warps/core (NW) & 4, 16 & 4 per CTA \\
-Issue width (IW) & 1, 2, 4, 8 (\ref{sec:eval_iw}) & 4 (warpgroup) \\
-Accum.\ regs.\ ($\mathit{NRC}$) & 8, 16, 32 (\ref{sec:eval_nrc}) & -- \\
-FEDP width & $K$, $2K$ (\ref{sec:eval_fedp2k}) & not visible \\
-Warp-level MMA & TCU, dense, 2:4 & \texttt{mma(.sp)} \\
-Warp-group MMA & WGMMA, RS, SS & \texttt{wgmma(.sp)} \\
-\midrule
-Cycles & simulated & \texttt{clock64} \\
-Tech. Node. & ASAP7 & TSMC 4N \\
-Clock Freq. & 1.0 GHz & 1.59 GHz \\
-Toolchain & \makecell[l]{VOLT~\cite{10.1145/3771775.3786275},\\\texttt{Vortex 3.0}} & \makecell[l]{CUDA 12.4.131,\\\texttt{sm\_90a}} \\
-
-
+Threads/warp (NT) & 4, 8, 16, 32 (\ref{sec:eval_threads}) & Warps/core (NW) & 4, 16 \\
+Issue width (IW) & 1, 2, 4, 8 (\ref{sec:eval_iw}) & Cycles & simulated \\
+Accum.\ regs.\ ($\mathit{NRC}$) & 8, 16, 32 (\ref{sec:eval_nrc}) & Tech.\ node & ASAP7 \\
+FEDP width & $K$, $2K$ (\ref{sec:eval_fedp2k}) & Clock freq. & 1.0 GHz \\
+Warp-level MMA & TCU, dense, 2:4 & Toolchain & VOLT~\cite{10.1145/3771775.3786275}, \\
+Warp-group MMA & WGMMA, RS, SS & & Vortex 3.0 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -45,7 +36,8 @@ The design-space sweeps run $128\times128\times K$ SGEMM kernels, where $K\in\{1
 % Source (skinny): 00_doc/vortex-wgdxa2k/results/SKINNY.md sections 1 and 5 (S = 128 family; views t16/t32/t64, w16/w64; K 128-1536; items F1-F11 = every 128x128 sweep but the descriptor load), results/skinny.json.
 
 % P:meth-h100
-The H100 runs instruction-level WMMA and WGMMA kernels and counts cycles over an in-kernel region.
+On the H100 SXM (CUDA 12.4), \texttt{clock64} times an in-kernel region of WMMA and WGMMA microbenchmarks.
+% Source (H100): 02_nvidia/reports/MMA_H100.md:11 (H100 80GB HBM3 SXM, CC 9.0, CUDA 12.4.131, sm_90a).
 
 \subsection{ASIC Synthesis}\label{sec:eval_asic}
 % Source: FourShadow core synthesis report (Vortex master @ 39e76eefa), tables copied to fig/src/asic_runs.csv and asic_e3d_breakdown.csv.

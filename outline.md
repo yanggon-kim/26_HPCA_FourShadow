@@ -388,14 +388,14 @@ Rules (user via main, 2026-11-29, ISPASS redirect): no NVIDIA comparison; the H1
 (sec:eval_nrc); the RTX 5080 column and the warp-level comparison are gone; the ASIC setup moved here from the Evaluation.
 
 - **[meth-platform]** (section opener, no head)
-  - Message: FourShadow is measured on Vortex, in simulated cycles on SimX and end to end on an FPGA, and an H100 appears only as a reference trend timed with clock64.
+  - Message: FourShadow is measured on Vortex, in simulated cycles on SimX and end to end on an FPGA, and an H100 appears only as a reference trend.
   - Floats: —
   - Numbers: —
   - Cites: vortex
   - Links: → eval-nrc
 - **[meth-config]** (VI-A "Hardware Configuration", `sec:method_hw`)
-  - Message: Table II lists FourShadow's build options and the H100 reference; configurations are named (IW-x, NW-y), NRC is a kernel parameter, and each NRC pairs with the wgmma.m64nNk16 of equal warp-group tile for the H100 curves.
-  - Floats: Table tab:config (first cite; columns FourShadow, H100 SXM)
+  - Message: Table II lists FourShadow's build options; configurations are named (IW-x, NW-y), NRC is a kernel parameter, and each NRC pairs with the wgmma.m64nNk16 of equal warp-group tile for the H100 curves.
+  - Floats: Table tab:config (first cite; FourShadow only, two parameter/value pairs per row, one column wide)
   - Numbers: N = 2 NRC (Eq. eq:wg_tile); 128 threads, N/2 = NRC accumulators ← PTX ISA
   - Cites: nvidia2026ptxisa, 10.1145/3771775.3786275 (VOLT, in the table)
   - Links: → eval-nrc (H100 pairing)
@@ -406,9 +406,9 @@ Rules (user via main, 2026-11-29, ISPASS redirect): no NVIDIA comparison; the H1
   - Cites: —
   - Links: → every eval sweep
 - **[meth-h100]** (no head)
-  - Message: The H100 runs instruction-level WMMA and WGMMA kernels and counts cycles over an in-kernel region.
+  - Message: On the H100 SXM (CUDA 12.4), clock64 times an in-kernel region of WMMA and WGMMA microbenchmarks.
   - Floats: —
-  - Numbers: —
+  - Numbers: CUDA 12.4 ← 02_nvidia/reports/MMA_H100.md:11
   - Cites: —
   - Links: → eval-nrc
 - **[meth-asic]** (VI-C "ASIC Synthesis", `sec:eval_asic`, moved from the Evaluation)
@@ -523,20 +523,20 @@ threads → eval-nt-area, issue width → eval-iw-area, extensions → eval-ext-
 |---|---|---|---|---|
 | Table I, one-column `table`, placement `[b]` | tab:related_work_comparison | 2_5_related_work.tex (moved from 1_intro.tex) | rel-prior (the Introduction cites it first) | PDF p. 4 bottom of the right column, below the end of Section IV (source at the end of the section, after rel-close). Section IV now fits in p. 4 right, so a `[t]` table floats above the IV heading onto the top of that column; `[b]` keeps it after the section text |
 
-## Float map (Sections V–VII), build of this commit (13 PDF pages, no cover; PDF page = paper page)
+## Float map (Sections V–VII), build of the Table II re-layout (12 PDF pages, no cover; PDF page = paper page)
 | float | label | source | first-citing id | lands |
 |---|---|---|---|---|
-| Fig. 5 | fig:wgmma_operation | 3_methodology.tex | design-wg-warpgroup | p. 8 L top (Fig. 6 programming model removed; it was p. 8 R) |
-| Table II | tab:config | 3_5_experimental_methodology.tex | meth-config | p. 8 R |
-| Fig. 6, heatmaps (a)(b) | fig:threads_sweep, fig:iw_sweep | 4_eval.tex | eval-nt-speedup | p. 9 L top |
-| Fig. 7, (a) wg_nt + (b) sparse heatmap, `fig/wg_nt_sparse.pdf` (script `fig/src/wg_nt_sparse.py`) | fig:wg_nt_sparse | 4_eval.tex, source after eval-nt-area (before the A.2 heading) | eval-nt-block ((b): eval-sparse-sym) | p. 9 R top, beside A.2 and the start of B.1 (p. 9 R) |
-| Fig. 8, (a) threads + (b) issue width vs TCU area, `fig/asic_area_speedup.pdf` (script `fig/src/asic_area_speedup.py`) | fig:asic_area | 4_eval.tex, source after eval-sparse-sym (placed late, `[t]`) | eval-nt-area ((b): eval-iw-area) | p. 10 L top (cited p. 9). With its source in A it stacked under Fig. 7 in p. 9 R |
-| Fig. 9 | fig:roofline | 4_eval.tex | eval-roofline | p. 10 L, under Fig. 8 (shared column: ten floats in six columns p. 9–11) |
-| Fig. 10 | fig:asic_breakdown | 4_eval.tex | eval-ext-area | p. 10 R top |
-| Fig. 11 | fig:nrc_h100 | 4_eval.tex | eval-nrc | p. 10 R, under Fig. 10 |
-| Fig. 12 | fig:fedp2k_sweep | 4_eval.tex | eval-fedp2k | p. 11 L top |
-| Tables III, IV | tab:fpga-config, tab:tcu-parts | 4_eval.tex | eval-fpga-setup | p. 11 L (under Fig. 12), p. 11 R top |
-| Fig. 13 | fig:e2e_fpga | 4_eval.tex | eval-fpga-e2e | p. 11 R |
+| Fig. 5 | fig:wgmma_operation | 3_methodology.tex | design-wg-warpgroup | p. 7 L |
+| Table II | tab:config | 3_5_experimental_methodology.tex | meth-config | p. 8 L, mid-column under VI-A (`[h]`) |
+| Fig. 6, heatmaps (a)(b) | fig:threads_sweep, fig:iw_sweep | 4_eval.tex | eval-nt-speedup | p. 8 R top (beside Table II, p. 8 L) |
+| Fig. 7, (a) wg_nt + (b) sparse heatmap, `fig/wg_nt_sparse.pdf` (script `fig/src/wg_nt_sparse.py`) | fig:wg_nt_sparse | 4_eval.tex, source after eval-nt-area (before the A.2 heading) | eval-nt-block ((b): eval-sparse-sym) | p. 9 L top |
+| Fig. 8, (a) threads + (b) issue width vs TCU area, `fig/asic_area_speedup.pdf` (script `fig/src/asic_area_speedup.py`) | fig:asic_area | 4_eval.tex, source after eval-sparse-sym (placed late, `[t]`) | eval-nt-area ((b): eval-iw-area) | p. 9 R top |
+| Fig. 9 | fig:roofline | 4_eval.tex | eval-roofline | p. 9 R, under Fig. 8 (shared column) |
+| Fig. 10 | fig:asic_breakdown | 4_eval.tex | eval-ext-area | p. 10 L top |
+| Fig. 11 | fig:nrc_h100 | 4_eval.tex | eval-nrc | p. 10 R top |
+| Fig. 12 | fig:fedp2k_sweep | 4_eval.tex | eval-fedp2k | p. 10 R, under Fig. 11 |
+| Tables III, IV | tab:fpga-config, tab:tcu-parts | 4_eval.tex | eval-fpga-setup | p. 11 L top, p. 11 L under Table III |
+| Fig. 13 | fig:e2e_fpga | 4_eval.tex | eval-fpga-e2e | p. 11 R top |
 
 ## VIII. Conclusion  (hpca2027-latex-template/5_conclusion.tex)
 - **[concl]** (one paragraph)
