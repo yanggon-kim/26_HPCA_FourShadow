@@ -6,14 +6,15 @@ Check: `main.tex` inputs files relative to the repo root, so run the check on a 
 
 ## Abstract  (hpca2027-latex-template/0_abstract.tex)
 Rules (user via main, 2026-11-29): no Q1, no NVIDIA comparison, no TMEM, no "white-box counterpart"; keep the problem move; findings
-stated without numbers beyond 16 threads and issue width four; simple and direct.
+stated without numbers beyond 16 threads and issue width four; simple and direct. 2026-11-29 (second pass): follow the six-paragraph
+Introduction's arc and names; ≤ 80 % of the previous length (233 → 184 texcount words); no V100 → B200 history; two result numbers.
 
 - **[abstract]** (one paragraph)
-  - Message: Tensor-core throughput is bought with silicon, so its worth depends on a microarchitecture that a shipped GPU cannot reconfigure; without a tensor core Vortex reaches 45 % of its lane peak on GEMM; FourShadow adds warp-level MMA, warp-group MMA and 2:4 sparsity to Vortex with its parameters as build options; its sweeps find 16 threads per warp best, issue width four the practical optimum, asymmetric 2:4 configurations ahead of symmetric ones, and more accumulators cutting long-K cycles; warp-group MMA speeds up Llama-3.2-1B on an FPGA.
+  - Message: GEMM is the core of deep learning and GPUs run it on tensor cores; the open Vortex GPGPU can be changed and measured at every layer, but its SIMT core does one MAC per lane per instruction (57 % FMAs in the fastest GEMM kernel); prior Vortex tensor cores neither start from this bottleneck nor are complete; FourShadow implements WMMA, WGMMA and 2:4 sparsity on both in RTL and SimX with threads per warp, issue width and accumulators as build parameters; its sweeps find 16 threads best, issue width four the practical optimum, asymmetric 2:4 configurations ahead of symmetric ones, more accumulators cutting long-reduction cycles; warp-group MMA speeds up Llama-3.2-1B prefill on an FPGA.
   - Floats: —
-  - Numbers: 125 → 2,200 TFLOPS, 1.8× ← NVIDIA whitepapers (abstract only since the Introduction rewrite; TODO user); 45 % ← sec:motivation (mot-tuned-baseline); 10.18× / 7.76× ← eval-fpga-e2e, Fig. fig:e2e_fpga
+  - Numbers: 57 % ← sec:motivation (mot-work-per-instr), Introduction intro-vortex; 10.18× ← eval-fpga-e2e, Fig. fig:e2e_fpga, Introduction intro-findings
   - Cites: —
-  - Links: → mot-tuned-baseline, eval-nt-speedup, eval-iw-area, eval-sparse-sym, eval-nrc, eval-fpga-e2e
+  - Links: → intro-vortex, intro-prior, intro-fourshadow, intro-findings, mot-work-per-instr, eval-nt-speedup, eval-iw-area, eval-sparse-sym, eval-nrc, eval-fpga-e2e
 
 ## I. Introduction  (hpca2027-latex-template/1_intro.tex)
 Rules (user, 2026-11-29, rewrite to the current paper): six paragraphs in this order: GEMM in deep learning · Vortex's value and the
@@ -539,7 +540,7 @@ threads → eval-nt-area, issue width → eval-iw-area, extensions → eval-ext-
 
 ## VIII. Conclusion  (hpca2027-latex-template/5_conclusion.tex)
 - **[concl]** (one paragraph)
-  - Message: FourShadow is an open, synthesizable and reconfigurable tensor core on Vortex whose key is that its organization parameters are build options changed one at a time in RTL and SimX; the paper characterizes SIMT GEMM, implements WMMA, WGMMA and 2:4 sparsity, and sweeps the parameters (16 threads, issue width four); warp-group MMA speeds up Llama-3.2-1B prefill 10.18× on an FPGA; the method extends to distributed shared memory and low-precision formats.
+  - Message: FourShadow gives Vortex a complete, reconfigurable tensor core; its key is that threads per warp, issue width and accumulators are build parameters changed alone in RTL and simulation; the paper traces Vortex's GEMM inefficiency to one MAC per lane per instruction, adds WMMA and WGMMA with 2:4 sparsity, and finds the widest tensor core is not the best; warp-group MMA speeds up Llama-3.2-1B prefill 10.18× on an FPGA; because FourShadow is open, other tensor-core features can be measured the same way.
   - Floats: —
   - Numbers: 10.18× ← eval-fpga-e2e
   - Cites: —
