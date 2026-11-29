@@ -131,7 +131,7 @@ FEDP2K alone changes dense WGMMA throughput only slightly, to
 \begin{figure}
     \centering
     \includegraphics[width=0.9\linewidth]{hpca2027-latex-template/fig/asic_area_breakdown.pdf}
-    \caption{Sub-core area breakdown of a full-featured FourShadow TCU}
+    \caption{Area breakdown of the full-featured FourShadow core, with the TCU share split into its parts.}
     \label{fig:asic_breakdown}
 \end{figure}
 
@@ -158,7 +158,7 @@ Fig.~\ref{fig:asic_breakdown} breaks down the cell area of the full-featured Fou
 \end{figure}
 
 % P:eval-nrc
-More accumulator registers flatten the growth of WGMMA cycles with $K$ (Fig.~\ref{fig:nrc_h100}). Normalized to FourShadow's WGMMA at $\mathit{NRC}{=}8$ and $K{=}64$, the cycles at $K{=}2048$ reach 5.52$\times$ with $\mathit{NRC}{=}8$, the accumulator count of WMMA, 5.09$\times$ with $\mathit{NRC}{=}16$ and only 3.00$\times$ with $\mathit{NRC}{=}32$. The H100's WMMA and WGMMA curves, normalized to its own WGMMA at $K{=}64$, show the same trend as a reference, its WGMMA reaching 3.05$\times$.
+More accumulator registers cut the cycles of a long-$K$ GEMM (Fig.~\ref{fig:nrc_h100}). Normalized to FourShadow's WGMMA at $\mathit{NRC}{=}8$ and $K{=}64$, the cycles at $K{=}2048$ reach 5.52$\times$ with $\mathit{NRC}{=}8$, the accumulator count of WMMA, 5.09$\times$ with $\mathit{NRC}{=}16$ and only 3.00$\times$ with $\mathit{NRC}{=}32$. The H100's WMMA and WGMMA curves, normalized to its own WGMMA at $K{=}64$, show the same trend as a reference, its WGMMA reaching 3.05$\times$.
 % Source: fig/src/nrc_h100_scaling.csv (normalized_cycles at K 2048: FourShadow WGMMA NRC 8/16/32 5.525 / 5.092 / 2.999, H100 WGMMA 3.052).
 
 \subsubsection{K vs.\ 2K-Wide FEDP}\label{sec:eval_fedp2k}

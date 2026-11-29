@@ -1,8 +1,68 @@
 # FourShadow (ISPASS 2027): outline
-Synced with: the commit that restructures the Evaluation without the NVIDIA comparison (ISPASS); captured so far: Sections II, III, IV, VI and VII.
+Synced with: the commit that rewrites the abstract, Introduction and Conclusion without Q1 (ISPASS); captured so far: abstract, Sections I, II, III, IV, VI, VII and VIII (Conclusion).
 The other sections carry no `% P:` anchors yet and are to be captured before their next structural change.
 Check: `main.tex` inputs files relative to the repo root, so run the check on a copy of `main.tex` placed at the repo root
 (e.g. in a scratch copy of the repo): `python3 <skill-dir>/scripts/check_outline.py outline.md main_check.tex`.
+
+## Abstract  (hpca2027-latex-template/0_abstract.tex)
+Rules (user via main, 2026-11-29): no Q1, no NVIDIA comparison, no TMEM, no "white-box counterpart"; keep the problem move; findings
+stated without numbers beyond 16 threads and issue width four; simple and direct.
+
+- **[abstract]** (one paragraph)
+  - Message: Tensor-core throughput is bought with silicon, so its worth depends on a microarchitecture that a shipped GPU cannot reconfigure; without a tensor core Vortex reaches 45 % of its lane peak on GEMM; FourShadow adds warp-level MMA, warp-group MMA and 2:4 sparsity to Vortex with its parameters as build options; its sweeps find 16 threads per warp best, issue width four the practical optimum, asymmetric 2:4 configurations ahead of symmetric ones, and more accumulators cutting long-K cycles; warp-group MMA speeds up Llama-3.2-1B on an FPGA.
+  - Floats: —
+  - Numbers: 125 → 2,200 TFLOPS, 1.8× ← intro-area; 45 % ← sec:motivation (mot-tuned-baseline); 10.18× / 7.76× ← eval-fpga-e2e, Fig. fig:e2e_fpga
+  - Cites: —
+  - Links: → intro-area, mot-tuned-baseline, eval-nt-speedup, eval-iw-area, eval-sparse-sym, eval-nrc, eval-fpga-e2e
+
+## I. Introduction  (hpca2027-latex-template/1_intro.tex)
+Rules (user via main, 2026-11-29): "we don't need Q1 anymore"; no commercial-tensor-core (shadow / white-box counterpart) frame and no name
+explanation; no TMEM; no RTX 5080 comparison; contributions are the user's three (SIMT workload analysis; WMMA, WGMMA and 2:4 sparsity
+implemented; findings: 16 threads, IW 4, asymmetric vs symmetric 2:4, NRC scaling); no 2K-FEDP contribution (Ten-Four overlap open), no
+Hopper-accumulator contribution. The separate findings paragraph is dropped: the third contribution states the findings (no repetition).
+
+- **[intro-landscape]** (opener)
+  - Message: Tensor cores carry the AI throughput of GPUs as functional units of the SIMT core, and each generation raised it with larger tiles, warp-group MMA, shared-memory operands and 2:4 sparsity.
+  - Floats: —
+  - Numbers: —
+  - Cites: NVIDIA/AMD whitepapers, TPU, Trainium, luo2025…, mishra2021…
+  - Links: → intro-area
+- **[intro-area]**
+  - Message: The throughput was bought with silicon (V100 → B200: 125 → 2,200 TFLOPS, 1.8× per transistor), so whether a tensor-core feature is worth its silicon is a question of area efficiency.
+  - Floats: —
+  - Numbers: 125 → 2,200 TFLOPS, 21.1 → 208 B transistors, 300 → 1,000 W, 5.9 → 10.6 TFLOPS/B, 1.8× ← whitepapers
+  - Cites: hennessy2019golden, esmaeilzadeh2011dark, nvidia2017volta, nvidia2024blackwell
+  - Links: → intro-simt
+- **[intro-simt]** (new)
+  - Message: Without a tensor core a GPU core runs GEMM inefficiently even when tuned: SIMT-only Vortex reaches 17 % of the lane peak, 45 % after sizing the core, because a SIMT instruction performs at most one MAC per lane (57 % FMAs in the fastest kernel), every operand enters one element per lane and each MAC reads at least three registers; a tensor core makes a tile operation the unit of work.
+  - Floats: —
+  - Numbers: 45 variants, 17 % → 45 %, 57 %, three registers ← sec:motivation (mot-setting, mot-tuned-baseline, mot-work-per-instr, mot-register-reads)
+  - Cites: —
+  - Links: → sec:motivation, contribution 1
+- **[intro-gap]**
+  - Message: How a tensor core behaves as its architectural parameters change is unmeasured: a shipped GPU fixes one design point, microbenchmarks cannot change the organization, simulators abstract the tensor core, and the Vortex tensor cores each lack a piece; no platform combines configurable threads per warp and issue width, warp-group MMA, 2:4 sparsity, RTL and a cycle-level simulator.
+  - Floats: Table tab:related_work_comparison (pointer to Section IV)
+  - Numbers: —
+  - Cites: microbenchmark studies, accel-sim, raihan2019modeling, kim2025virgo, nada2025cooperative, rout2026tenfour…, RM-STC, VEGETA, Sparse TC, SIMD²
+  - Links: → sec:related
+- **[intro-fourshadow]**
+  - Message: FourShadow is an open, synthesizable and reconfigurable tensor-core microarchitecture on Vortex that implements warp-level MMA, warp-group MMA and 2:4 sparsity, with threads per warp, issue width, accumulators, operand staging, dot-product length and data format as build parameters, measured in SimX cycles, end to end on an FPGA and by ASAP7 synthesis.
+  - Floats: Fig. fig:figure_integration (pointer)
+  - Numbers: —
+  - Cites: vortex
+  - Links: → sec:design, sec:method
+- **[intro-riscv]**
+  - Message: The RISC-V instruction set sets the limits of these features (32 FP registers per thread, four registers per micro-op, shared-memory descriptors, a metadata load), and Section V presents the solutions.
+  - Floats: —
+  - Numbers: —
+  - Cites: —
+  - Links: → sec:design
+- **[intro-contrib]** (contribution list)
+  - Message: Three contributions: (1) a workload analysis of SIMT GEMM on Vortex; (2) WMMA, WGMMA (RS/SS through DXA) and 2:4 sparsity implemented in RTL and SimX, validated on an FPGA (Llama-3.2-1B prefill 10.18× / 12.39×, decode 7.76× / 8.57×) and by ASIC synthesis; (3) findings: 16 threads per warp best, issue width four the practical optimum, asymmetric 2:4 configurations ahead of symmetric ones, more accumulators cut long-K cycles (5.52 / 5.09 / 3.00).
+  - Floats: —
+  - Numbers: 10.18 / 7.76 / 12.39 / 8.57× ← eval-fpga-e2e, Fig. fig:e2e_fpga (8.57× printed in the figure only); 5.52 / 5.09 / 3.00 ← eval-nrc
+  - Cites: —
+  - Links: → sec:motivation, sec:design, sec:eval_fpga, sec:eval_asic, sec:eval_threads, sec:eval_iw, sec:eval_sparse_sym, sec:eval_nrc
 
 ## II. Background  (hpca2027-latex-template/2_background.tex)
 Sources (read-only): main's `00_doc/ispass_direction/riscv_vs_nvidia/PRELIM_REPORT.md` [PR] (§3.1 ISA, §3.2 scheduling, §3.3 T1,
@@ -271,17 +331,17 @@ threads → eval-nt-area, issue width → eval-iw-area, extensions → eval-ext-
 
 ### C. Tensor Core Design Space Exploration (`sec:eval_wgmma`)
 - **[eval-nrc]** (C.1 `sec:eval_nrc`)
-  - Message: More accumulator registers flatten the growth of WGMMA cycles with K; the H100's curves show the same trend as a reference.
+  - Message: More accumulator registers cut the cycles of a long-K GEMM: at K 2048, cycles normalized to NRC 8 at K 64 are 5.52 (NRC 8), 5.09 (NRC 16) and 3.00 (NRC 32); the H100's curves show the same trend as a reference.
   - Floats: Fig. fig:nrc_h100 (first cite, unchanged, H100 curves kept)
   - Numbers: 5.52× (NRC 8), 5.09× (NRC 16), 3.00× (NRC 32) at K 2048, H100 WGMMA 3.05× ← fig/src/nrc_h100_scaling.csv
   - Cites: — (luo2025… dropped with the 63 % sentence)
-  - Links: ← meth-platform, meth-config, meth-h100
+  - Links: ← meth-platform, meth-config, meth-h100, intro-contrib, abstract
 - **[eval-fedp2k]** (C.2 `sec:eval_fedp2k`, unchanged)
   - Message: The 2K-wide FEDP cuts instructions and cycles by about a third, which outweighs its deeper pipeline and setup micro-op.
   - Floats: Fig. fig:fedp2k_sweep (first cite)
   - Numbers: 31–33 %, 28–30 %, ≤ 3.1 %, < 1 % (TODOs kept)
   - Cites: —
-  - Links: ← intro contribution (2K-wide FEDP)
+  - Links: — (no longer an Introduction contribution; Ten-Four overlap open)
 
 ### D. FPGA Design Flow (`sec:eval_fpga`, unchanged)
 - **[eval-fpga-setup]**
@@ -322,3 +382,11 @@ threads → eval-nt-area, issue width → eval-iw-area, extensions → eval-ext-
 | Fig. 15 | fig:fedp2k_sweep | 4_eval.tex | eval-fedp2k | p. 11 R, under Fig. 14 |
 | Tables III, IV | tab:fpga-config, tab:tcu-parts | 4_eval.tex | eval-fpga-setup | p. 12 L |
 | Fig. 16 | fig:e2e_fpga | 4_eval.tex | eval-fpga-e2e | p. 12 R top |
+
+## VIII. Conclusion  (hpca2027-latex-template/5_conclusion.tex)
+- **[concl]** (one paragraph)
+  - Message: FourShadow is an open, synthesizable and reconfigurable tensor core on Vortex whose key is that its organization parameters are build options changed one at a time in RTL and SimX; the paper characterizes SIMT GEMM, implements WMMA, WGMMA and 2:4 sparsity, and sweeps the parameters (16 threads, issue width four); warp-group MMA speeds up Llama-3.2-1B prefill 10.18× on an FPGA; the method extends to distributed shared memory and low-precision formats.
+  - Floats: —
+  - Numbers: 10.18× ← eval-fpga-e2e
+  - Cites: —
+  - Links: ← intro-contrib
