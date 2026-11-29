@@ -32,11 +32,11 @@ own terms (open, configurable), never as a comparison with NVIDIA.
   - Cites: nvidia2017volta (p. 19 "GEMM operations are at the core of neural network training and inferencing"), jouppi2017… (abstract: matrix multiply unit is the heart of the TPU), amd2020cdna1, luo2025… (warpgroup of four warps), nvidia2020ampere, mishra2021…
   - Links: → intro-vortex
 - **[intro-vortex]**
-  - Message: Vortex is an open platform for studying GPU microarchitecture (full open stack, RTL + SimX, standard RISC-V, threads per warp / warps / issue width as build parameters, Section II), but its SIMT core runs GEMM inefficiently: one MAC per lane per instruction, so only 57 % of the fastest tuned GEMM kernel's instructions are FMAs (Section III).
+  - Message: Vortex is an open platform for studying GPU microarchitecture (full open stack, RTL + SimX, standard RISC-V, threads per warp / warps / issue width as build parameters, Section II) and is widely used in research, in the three ways of bg-platform (base for new hardware units, RTL to synthesize, design-space exploration), but its SIMT core runs GEMM inefficiently: one MAC per lane per instruction, so only 57 % of the fastest tuned GEMM kernel's instructions are FMAs (Section III).
   - Floats: —
   - Numbers: 57 % ← mot-work-per-instr
-  - Cites: vortex
-  - Links: → sec:background, sec:motivation, contribution 1
+  - Cites: vortex; gouk2025cxlgpu, sarda2025decoupled (base); vortex, bonet2025metasat, machetti2025egpu (RTL); pu2025warplevel, han2021cuda, pu2026vortexsynth (design-space exploration) — same keys as bg-platform; no Vortex tensor-core works (intro-prior)
+  - Links: → sec:background, bg-platform, sec:motivation, contribution 1
 - **[intro-prior]**
   - Message: Prior tensor cores on Vortex neither start from the SIMT core's bottleneck nor are complete: none characterizes the SIMT-only core (Virgo motivates from NVIDIA GPUs, Ten-Four from arithmetic); Virgo and CoopWarp lack warp-group MMA and 2:4 sparsity; Virgo sits outside the core pipeline without a cycle-simulator model; CoopWarp is in the pipeline only in SimX (Section IV, Table I).
   - Floats: Table tab:related_work_comparison (pointer to Section IV)
