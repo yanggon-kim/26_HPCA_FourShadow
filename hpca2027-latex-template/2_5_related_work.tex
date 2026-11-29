@@ -39,13 +39,19 @@ These works add a matrix unit to Vortex without first characterizing why the SIM
 % (fd2fe71c) kernels/sgemm_tcore/sgemm_impl.hpp: :47-48 WM = WN = 16 under Hopper; :257-261 vx_wgmma(addr_a, addr_b) is one .insn;
 % :530-541 wgmma() derives addr_a from warp_row and addr_b from warp_col; :1012-1015 warp_row/warp_col from the warp id ("threads_per_
 % warpgroup = threads_per_threadblock" is naming only); :1026 every warp calls wgmma with its own addresses. No sparsity (grep).
+% 8-thread warps (read 2026-11-29) [source-derived]: the core-coupled tensor cores in Virgo's code fix the warp at 8 lanes. vortex-fork
+% hw/rtl/core/VX_tensor_hopper_core.sv:112-113 STATIC_ASSERT(NUM_THREADS == 8) "tensor_hopper_core only supports NUM_THREADS == 8";
+% hw/rtl/core/VX_tensor_core.sv:105-109 NUM_OCTETS = NUM_THREADS/8, "FIXME: check logic; only verified for single octet"; ucb-bar/virgo
+% src/main/scala/radiance/tile/RadianceTile.scala:865-866 TensorCoreDecoupled(8, 8, half = true, ...) (numWarps = 8, numLanes = 8);
+% TensorCoreDecoupled.scala:594 require(mc * nc/2 == numLanes) with mc = nc = 4 (:32, :38), so 4 x 2 = 8 lanes; paper Table 2 "8
+% lanes/warp" [kim2025virgo]. Virgo's Gemmini unit at the cluster does not depend on the SIMT lane count, hence "core-coupled".
 % Table I keeps Virgo Cycle sim. = no and Warp-group MMA = no (user, 2026-11-29: the explanation goes in this paragraph only).
 % CoopWarp repository [source-derived]: each warp issues its own MMA into a shared accumulator buffer (cooperative_kernel.cpp:80-91); no
 % sparsity (grep); tensor_rtl/ is not referenced from hw/rtl (reference_repos.md section 2). Ten-Four is not listed here: its own
 % sparsity is sparse-lane clock gating, and the 2:4 sparsity and warp-group MMA micro-ops it mentions belong to the tensor core it is
 % part of (Table I cells "--").
 % P:rel-limit-implementation
-Their tensor cores are also incomplete. Neither Virgo nor CoopWarp has a warp-group MMA or 2:4 sparsity. Virgo~\cite{kim2025virgo} places its matrix unit outside the SIMT core pipeline and evaluates only warps of 8 threads. Its cycles come from RTL simulation only: the SimX copy in its code models the SIMT core but not the matrix unit~\cite{ucbbar2025virgo}. Its Hopper-style baseline copies Hopper's operand decoupling but not its warp-group MMA. The baseline reads $A$ and $B$ from shared memory asynchronously~\cite{kim2025virgo}, but each warp issues its own instruction for its own $16{\times}16$ tile~\cite{ucbbar2025virgo, ucbbar2025virgokernels}, so no warpgroup shares an MMA or its $B$ operand, and $A$ never comes from registers. CoopWarp's tensor core exists in the core pipeline only in SimX, and its RTL is a standalone unit that the Vortex RTL does not include.
+Their tensor cores are also incomplete. Neither Virgo nor CoopWarp has a warp-group MMA or 2:4 sparsity. Virgo~\cite{kim2025virgo} places its matrix unit outside the SIMT core pipeline, and its core-coupled tensor cores support only 8-thread warps~\cite{ucbbar2025virgo}. Its cycles come from RTL simulation only: the SimX copy in its code models the SIMT core but not the matrix unit~\cite{ucbbar2025virgo}. Its Hopper-style baseline copies Hopper's operand decoupling but not its warp-group MMA. The baseline reads $A$ and $B$ from shared memory asynchronously~\cite{kim2025virgo}, but each warp issues its own instruction for its own $16{\times}16$ tile~\cite{ucbbar2025virgo, ucbbar2025virgokernels}, so no warpgroup shares an MMA or its $B$ operand, and $A$ never comes from registers. CoopWarp's tensor core exists in the core pipeline only in SimX, and its RTL is a standalone unit that the Vortex RTL does not include.
 
 % P:rel-close
 This paper addresses both limitations. FourShadow derives its tensor core from the characterization of the SIMT-only Vortex core in Section~\ref{sec:motivation} and extends the platform with warp-group MMA and 2:4 sparsity inside the core pipeline, in both synthesizable RTL and SimX.
