@@ -17,7 +17,7 @@ Three lines of work have built matrix units on Vortex (Table~\ref{tab:related_wo
 % the Vortex TCU); RoadBlock abstract and sections 1-2 (custom MX formats on the Ten-Four FEDP).
 
 % P:rel-limit-motivation
-These works add a matrix unit to Vortex without first characterizing why the SIMT-only Vortex core runs GEMM inefficiently. Virgo motivates its cluster-level unit from NVIDIA GPUs: the growth of tensor-core throughput from Volta to Hopper and the register usage of CUTLASS GEMM kernels on them. Ten-Four and RoadBlock motivate theirs from arithmetic: the latency and rounding error of tensor cores built from discrete floating-point units, and custom microscaling formats evaluated only as standalone multiply-accumulate units. CoopWarp analyzes how well the tensor core it adds is utilized.
+These works add a matrix unit to Vortex without first characterizing why the SIMT-only Vortex core runs GEMM inefficiently. Virgo motivates its cluster-level unit from NVIDIA GPUs: the growth of tensor-core throughput from Volta to Hopper and the register usage of CUTLASS GEMM kernels. Ten-Four and RoadBlock motivate theirs from arithmetic: the latency and rounding error of tensor cores built from discrete floating-point units, and custom microscaling formats evaluated only as standalone multiply-accumulate units. CoopWarp analyzes the utilization of the tensor core it adds.
 % Sources: Virgo sections 1, 2.2-2.3 and Table 1 (V100/A100/H100 tensor FLOPS, CUTLASS register usage and warp occupancy; Virgo's
 % only characterization is of NVIDIA GPUs). Ten-Four sections 1 and 2.2 (discrete arithmetic libraries cause "high latency,
 % accumulated rounding errors, and poor resource utilization"; its workload argument is Llama 3.1 8B on an NVIDIA B200). RoadBlock
@@ -25,14 +25,27 @@ These works add a matrix unit to Vortex without first characterizing why the SIM
 % analysis relates GPU parameters to the tensor-core configuration and finds the tensor core "severely under-utilized in many cases";
 % that it has no characterization of the SIMT-only core is read from the abstract, not from the full text [source-derived, hedged].
 
+% Sources (Virgo, read 2026-11-29): paper arXiv 2408.12073v2 [kim2025virgo]: section 2.5 (Physically disaggregated unit "completely
+% separated from the SIMT core and externally integrated at the cluster"; operand-decoupled unit sources operands "directly ... from the
+% shared memory, but the unit itself remains to be part of the SIMT core. This configuration resembles Hopper"), section 5.1.3 (ISA
+% extension "that models the wgmma PTX instruction"; "A warp kicks off the matrix unit via an initiate instruction ... and later
+% executes a wait instruction"), Table 2 ("8 lanes/warp"), artifact appendix A.1 ("We use cycle numbers from the RTL simulation").
+% Artifact repositories [ucbbar2025virgo, ucbbar2025virgokernels] [source-derived]: Vortex submodule hansungk/vortex @ f1d0fac5 (pinned
+% by ucb-bar/virgo @ dd03a7c): sim/simx has 36 C++ files and no match for tensor/gemmini/hmma/wmma/wgmma/systolic/matrix/mmio (also on
+% branches asplos-ae, asplos-ae-hopper, master); hw/rtl/VX_define.vh:257-260 INST_TENSOR_HGMMA / HGMMA_WAIT; hw/rtl/core/VX_decode.sv:
+% 545-557 (rs1, rs2 = shared-memory addresses of the A and B tiles; no register-sourced A); hw/rtl/core/VX_tensor_hopper_core.sv:100-103
+% (initiate_wid = the issuing warp, addr_a/addr_b from its rs1/rs2); ucb-bar/virgo src/main/scala/radiance/core/TensorCoreDecoupled.scala
+% :29-37, 62-66 (initiate = {wid, addressA, addressB}; tile 16x16x32 FP16, 16x16x16 FP32). ucb-bar/virgo-kernels branch ae-hopper
+% (fd2fe71c) kernels/sgemm_tcore/sgemm_impl.hpp: :47-48 WM = WN = 16 under Hopper; :257-261 vx_wgmma(addr_a, addr_b) is one .insn;
+% :530-541 wgmma() derives addr_a from warp_row and addr_b from warp_col; :1012-1015 warp_row/warp_col from the warp id ("threads_per_
+% warpgroup = threads_per_threadblock" is naming only); :1026 every warp calls wgmma with its own addresses. No sparsity (grep).
+% Table I keeps Virgo Cycle sim. = no and Warp-group MMA = no (user, 2026-11-29: the explanation goes in this paragraph only).
+% CoopWarp repository [source-derived]: each warp issues its own MMA into a shared accumulator buffer (cooperative_kernel.cpp:80-91); no
+% sparsity (grep); tensor_rtl/ is not referenced from hw/rtl (reference_repos.md section 2). Ten-Four is not listed here: its own
+% sparsity is sparse-lane clock gating, and the 2:4 sparsity and warp-group MMA micro-ops it mentions belong to the tensor core it is
+% part of (Table I cells "--").
 % P:rel-limit-implementation
-Their tensor cores are also incomplete. Neither Virgo nor CoopWarp has a warp-group MMA or 2:4 sparsity. Virgo's matrix unit sits outside the SIMT core pipeline, its evaluation uses only warps of 8 threads, and its cycle counts come from RTL simulation, with no model in a cycle-level simulator. CoopWarp's tensor core exists in the core pipeline only in SimX, and its RTL is a standalone unit that the Vortex RTL does not include.
-% Sources: Virgo section 5.1.3 (Hopper-style baseline initiated by one warp; the Gemmini unit runs thread-block operations), section 3
-% (cluster level), Table 2 ("8 lanes/warp"), artifact appendix A (RTL simulation; its Vortex SimX has no tensor-core model,
-% reference_repos.md section 1); no sparsity (grep, reference_repos.md). CoopWarp repository [source-derived]: each warp issues its own
-% MMA into a shared accumulator buffer (cooperative_kernel.cpp:80-91); no sparsity (grep); tensor_rtl/ is not referenced from hw/rtl
-% (reference_repos.md section 2). Ten-Four is not listed here: its own sparsity is sparse-lane clock gating, and the 2:4 sparsity and
-% warp-group MMA micro-ops it mentions belong to the tensor core it is part of (Table I cells "--").
+Their tensor cores are also incomplete. Neither Virgo nor CoopWarp has a warp-group MMA or 2:4 sparsity. Virgo~\cite{kim2025virgo} places its matrix unit outside the SIMT core pipeline and evaluates only warps of 8 threads. Its cycles come from RTL simulation only: the SimX copy in its code models the SIMT core but not the matrix unit~\cite{ucbbar2025virgo}. Its Hopper-style baseline copies Hopper's operand decoupling but not its warp-group MMA. The baseline reads $A$ and $B$ from shared memory asynchronously~\cite{kim2025virgo}, but each warp issues its own instruction for its own $16{\times}16$ tile~\cite{ucbbar2025virgo, ucbbar2025virgokernels}, so no warpgroup shares an MMA or its $B$ operand, and $A$ never comes from registers. CoopWarp's tensor core exists in the core pipeline only in SimX, and its RTL is a standalone unit that the Vortex RTL does not include.
 
 % P:rel-close
 This paper addresses both limitations. FourShadow derives its tensor core from the characterization of the SIMT-only Vortex core in Section~\ref{sec:motivation} and extends the platform with warp-group MMA and 2:4 sparsity inside the core pipeline, in both synthesizable RTL and SimX.
@@ -65,7 +78,8 @@ Ten-Four~\cite{rout2026tenfouropensourcefuseddot} & Datapath & 4--32 & \ty & -- 
 % Cells. Virgo: Level = matrix unit at the core cluster (section 3); threads = Table 2 "8 warps/core, 8 lanes/warp" (the Volta-style
 % core in its RTL needs a multiple of 8, reference_repos.md section 1); RTL = synthesizable RTL in Chipyard, 16 nm (sections 1, 5.2);
 % cycle sim = none: cycles come from RTL simulation (artifact appendix A; its Vortex SimX has no tensor-core model, reference_repos.md);
-% warp-group MMA = none: its Hopper-style baseline is initiated by one warp (section 5.1.3); sparsity = none.
+% warp-group MMA = none: in its Hopper-style baseline each warp issues its own instruction with its own A and B addresses (section
+% 5.1.3; artifact repositories, see the rel-limit-implementation sources); sparsity = none.
 % CoopWarp: Level = core-coupled tensor core in SimX (abstract; sim/simx/tensor_core.cpp); threads = experiments.zip th4/th8/th16/th32;
 % RTL = none in the Vortex RTL (tensor_rtl/ is standalone, not referenced from hw/rtl); warp-group MMA = none: each warp issues its own
 % MMA into a shared accumulator buffer (cooperative_kernel.cpp:80-91); sparsity = none (grep). [source-derived]
