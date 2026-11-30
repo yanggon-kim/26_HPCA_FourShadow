@@ -56,11 +56,11 @@ own terms (open, configurable), never as a comparison with NVIDIA.
   - Cites: —
   - Links: → eval-nt-speedup, eval-nt-area, eval-iw-area, eval-sparse-sym, eval-nrc, eval-fpga-e2e
 - **[intro-contrib]** (contribution list)
-  - Message: Three contributions: (1) a workload analysis of SIMT GEMM on Vortex; (2) WMMA, WGMMA and 2:4 sparsity implemented in synthesizable RTL and SimX, run end to end on an FPGA and synthesized in ASAP7; (3) one-parameter sweeps of threads per warp, issue width, sparsity layout and accumulator registers, the first two paired with synthesized area.
+  - Message: Three contributions: (1) a workload analysis of SIMT GEMM on Vortex; (2) WMMA, WGMMA and 2:4 sparsity implemented in synthesizable RTL and SimX, run end to end on an FPGA and synthesized in ASAP7; (3) one-parameter sweeps and their three findings: 16 threads per warp give the highest tensor-core speedup (eval-nt-speedup, eval-nt-area), issue width 4 is the practical optimum in speedup and area (eval-iw-area), 2:4 sparsity speeds up asymmetric configurations more than symmetric ones (eval-sparse-sym); no numbers (¶ intro-findings carries them).
   - Floats: —
   - Numbers: —
   - Cites: —
-  - Links: → sec:motivation, sec:design, sec:eval_fpga, sec:eval_asic, sec:eval
+  - Links: → sec:motivation, sec:design, sec:eval_fpga, sec:eval_asic, sec:eval (eval-nt-speedup, eval-nt-area, eval-iw-area, eval-sparse-sym)
 
 ## II. Background  (hpca2027-latex-template/2_background.tex)
 Sources (read-only): main's `00_doc/ispass_direction/riscv_vs_nvidia/PRELIM_REPORT.md` [PR] (§3.1 ISA, §3.2 scheduling, §3.3 T1,
@@ -491,7 +491,7 @@ threads → eval-nt-area, issue width → eval-iw-area, extensions → eval-ext-
   - Floats: Fig. fig:nrc_h100 (first cite, unchanged, H100 curves kept)
   - Numbers: 5.52× (NRC 8), 5.09× (NRC 16), 3.00× (NRC 32) at K 2048, H100 WGMMA 3.05× ← fig/src/nrc_h100_scaling.csv
   - Cites: — (luo2025… dropped with the 63 % sentence)
-  - Links: ← meth-platform, meth-config, meth-h100, intro-contrib, abstract
+  - Links: ← meth-platform, meth-config, meth-h100, intro-findings, abstract
 - **[eval-fedp2k]** (C.2 `sec:eval_fedp2k`, unchanged)
   - Message: The 2K-wide FEDP cuts instructions and cycles by about a third, which outweighs its deeper pipeline and setup micro-op.
   - Floats: Fig. fig:fedp2k_sweep (first cite)

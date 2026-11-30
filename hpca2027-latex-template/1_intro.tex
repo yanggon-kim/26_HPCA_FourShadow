@@ -40,5 +40,5 @@ In summary, this paper makes the following contributions:
 
     \item We implement warp-level MMA, warp-group MMA and 2:4 structured sparsity in Vortex's synthesizable RTL and in SimX, run them end to end on an FPGA and synthesize them in ASAP7 (Sections~\ref{sec:design}, \ref{sec:eval_fpga} and~\ref{sec:eval_asic}).
 
-    \item We sweep threads per warp, issue width, sparsity layout and accumulator registers one at a time, and pair the speedups of the first two with their synthesized area (Section~\ref{sec:eval}).
+    \item We sweep the build parameters one at a time and find that 16 threads per warp give the highest tensor-core speedup, an issue width of four is the practical optimum in speedup and area, and 2:4 sparsity speeds up asymmetric configurations more than symmetric ones (Section~\ref{sec:eval}).
 \end{itemize}
