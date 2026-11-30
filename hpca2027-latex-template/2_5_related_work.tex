@@ -57,9 +57,9 @@ Their tensor cores are also incomplete. Neither Virgo nor CoopWarp has a warp-gr
 This paper addresses both limitations. FourShadow derives its tensor core from the characterization of the SIMT-only Vortex core in Section~\ref{sec:motivation} and extends the platform with warp-group MMA and 2:4 sparsity inside the core pipeline, in both synthesizable RTL and SimX.
 % Sources: sec:motivation; Table I FourShadow row. FourShadow's mechanisms and results are not described here (user, 2026-11-24).
 
-% float placed late, [b]: Section IV fits in the right column of page 4, so a [t] table floats above the section heading; [b] at
-% the end of the section puts Table I at the bottom of that column, below the section text
-\begin{table}[b]
+% float placed late, [t]: Section IV starts near the top of the left column of page 4 and ends in it, so a [t] table met at
+% the end of the section renders at the top of that column (user, 2026-11-30: Table I top of page 4 left)
+\begin{table}[t]
 \centering
 \caption{Tensor cores built on the Vortex GPU, all open source.}
 \label{tab:related_work_comparison}

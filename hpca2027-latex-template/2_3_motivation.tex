@@ -6,9 +6,7 @@
 % (tuned core: MACs per instruction, loads), MOTIV_FIG1_DATA.md sections 1.3, 2-4 (instruction roles and register reads vs
 % thread tile, 45 FP32 variants, GEMV DRAM rate). Figure data and asserts: fig/src/motiv_simt3.py.
 
-% P:mot-setting
-We characterize GEMM and decode GEMV on SIMT-only Vortex, the same core with its tensor core switched off, to find the inefficiencies a tensor core must remove. The reference core runs four warps of 8 threads and issues one warp instruction per cycle, so its 8 FP32 lanes peak at 16~FLOP per cycle. The GEMM kernel is the fastest of 45 FP32 SIMT variants rather than a naive loop; the variants differ in thread tile, thread-block shape, $K$ tile and staging through shared memory. Each thread computes an $r{\times}c$ block of the output, its thread tile, so a larger tile reuses each loaded element in more multiply-accumulates (MACs). Even so, the best $128{\times}128{\times}512$ GEMM reaches only 17\% of the peak. We first remove the limits that a SIMT design can tune away, which gives a tuned baseline, and then measure on that baseline four inefficiencies that tuning leaves in place: work per instruction, load granularity, register-file reads and narrow weights in decode GEMV.
-
+% float placed early: the figure* source is met on page 2 (Motivation starts at the foot of its right column), so Fig. 1 renders at the top of page 3
 \begin{figure*}[t]
     \centering
     \includegraphics[width=\textwidth]
@@ -16,6 +14,9 @@ We characterize GEMM and decode GEMV on SIMT-only Vortex, the same core with its
     \caption{SIMT-only Vortex on GEMM: (a)~share of the lane peak as limits are removed; (b)~share of warp instructions by role per thread tile; (c)~words loaded and register reads per MAC by thread tile.}
     \label{fig:motiv_simt}
 \end{figure*}
+
+% P:mot-setting
+We characterize GEMM and decode GEMV on SIMT-only Vortex, the same core with its tensor core switched off, to find the inefficiencies a tensor core must remove. The reference core runs four warps of 8 threads and issues one warp instruction per cycle, so its 8 FP32 lanes peak at 16~FLOP per cycle. The GEMM kernel is the fastest of 45 FP32 SIMT variants rather than a naive loop; the variants differ in thread tile, thread-block shape, $K$ tile and staging through shared memory. Each thread computes an $r{\times}c$ block of the output, its thread tile, so a larger tile reuses each loaded element in more multiply-accumulates (MACs). Even so, the best $128{\times}128{\times}512$ GEMM reaches only 17\% of the peak. We first remove the limits that a SIMT design can tune away, which gives a tuned baseline, and then measure on that baseline four inefficiencies that tuning leaves in place: work per instruction, load granularity, register-file reads and narrow weights in decode GEMV.
 
 % P:mot-tuned-baseline
 \textbf{Tuned baseline.} Four limits of the reference core are microarchitectural, and a SIMT design removes or hides each by sizing its core (Fig.~\ref{fig:motiv_simt}(a)). The FPU queue admits two instructions per FPU and holds each until its result leaves the FPU. Every floating-point instruction writes the warp's exception-flags register, so the scoreboard lets a warp keep only one such instruction in flight, and only more warps hide this ordering. Dispatch credits cap the instructions queued for each functional unit. The register file has four banks that serve one operand each per cycle, so an instruction whose sources share a bank waits in the operand collector. Raising the warp count to 16 and removing the other limits in turn, with a 16-entry FPU queue, an 8-entry dispatch queue and 8 register banks, lifts the GEMM from 17\% to 45\% of the peak. Even an ideal SIMT pipeline that issues one warp instruction every cycle would stop at 57\%, a cap that the instruction mix sets. The tuned core is the baseline for the rest of this section.

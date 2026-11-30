@@ -26,8 +26,8 @@ D_{m,n} =
 A WMMA instruction operates on a \emph{tile}, which is divided into smaller \emph{blocks} to fit the $\mathit{NT}$ FEDP units. Each \emph{micro-op} processes one block, accumulating partial results along the $K$ dimension.
 Figure~\ref{fig:tiling_equations} derives the tile dimensions, block dimensions, and number of micro-ops from the threads per warp $\mathit{NT}$; $\mathit{NT}{=}8$ is the running example.
 
-
-\begin{figure}[ht]
+% float placement [t]: the source is met in the right column of page 4, so Fig. 2 renders at the top of that column (user, 2026-11-30)
+\begin{figure}[t]
 \small
 \hrule
 \vspace{3pt}

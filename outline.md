@@ -32,10 +32,10 @@ own terms (open, configurable), never as a comparison with NVIDIA.
   - Cites: nvidia2017volta (p. 19 "GEMM operations are at the core of neural network training and inferencing"), jouppi2017… (abstract: matrix multiply unit is the heart of the TPU), amd2020cdna1, luo2025… (warpgroup of four warps), nvidia2020ampere, mishra2021…
   - Links: → intro-vortex
 - **[intro-vortex]**
-  - Message: Vortex is an open platform for studying GPU microarchitecture (full open stack, RTL + SimX, standard RISC-V, threads per warp / warps / issue width as build parameters, Section II) and is widely used in research, in the three ways of bg-platform (base for new hardware units, RTL to synthesize, design-space exploration), but its SIMT core runs GEMM inefficiently: one MAC per lane per instruction, so only 57 % of the fastest tuned GEMM kernel's instructions are FMAs (Section III).
+  - Message: Vortex is an open platform for studying GPU microarchitecture (full open stack, RTL + SimX, standard RISC-V, threads per warp / warps / issue width as build parameters, Section II) and is widely used in research, in the three ways of bg-platform (base for new hardware units, RTL to synthesize, design-space exploration; one short sentence, references only), but its SIMT core runs GEMM inefficiently: one MAC per lane per instruction, so only 57 % of the fastest tuned GEMM kernel's instructions are FMAs (Section III).
   - Floats: —
   - Numbers: 57 % ← mot-work-per-instr
-  - Cites: vortex; gouk2025cxlgpu, sarda2025decoupled (base); vortex, bonet2025metasat, machetti2025egpu (RTL); pu2025warplevel, han2021cuda, pu2026vortexsynth (design-space exploration) — same keys as bg-platform; no Vortex tensor-core works (intro-prior)
+  - Cites: vortex; gouk2025cxlgpu, sarda2025decoupled, wang2025vorion, crouzet2024coordinating (base); gouk2024breaking, bonet2025metasat, machetti2025egpu, goldblatt2026hightide (RTL); sarda2023optimising, zerva2026scrooge, pu2026vortexsynth (design-space exploration). User 2026-11-30: works outside the Vortex group's H. Kim (pu2026vortexsynth kept by the user); vortex, pu2025warplevel and han2021cuda only in bg-platform; II-B is not lengthened, so the intro list is longer than bg-platform's; no Vortex tensor-core works (intro-prior)
   - Links: → sec:background, bg-platform, sec:motivation, contribution 1
 - **[intro-prior]**
   - Message: Prior tensor cores on Vortex neither start from the SIMT core's bottleneck nor are complete: none characterizes the SIMT-only core (Virgo motivates from NVIDIA GPUs, Ten-Four from arithmetic); Virgo and CoopWarp lack warp-group MMA and 2:4 sparsity; Virgo sits outside the core pipeline without a cycle-simulator model; CoopWarp is in the pipeline only in SimX (Section IV, Table I).
@@ -516,12 +516,13 @@ threads → eval-nt-area, issue width → eval-iw-area, extensions → eval-ext-
 ## Float map (Section III)
 | float | label | source | first-citing id | lands |
 |---|---|---|---|---|
-| Fig. 1, figure*, (a)(b)(c) in one row, `fig/motiv_simt3.pdf` (script `fig/src/motiv_simt3.py`) | fig:motiv_simt | 2_3_motivation.tex | mot-tuned-baseline ((b) mot-work-per-instr, (c) mot-load-granularity, then mot-register-reads) | PDF p. 4 top, both columns (section starts p. 3 right, after the one-page Background) |
+| Fig. 1, figure*, (a)(b)(c) in one row, `fig/motiv_simt3.pdf` (script `fig/src/motiv_simt3.py`) | fig:motiv_simt | 2_3_motivation.tex | mot-tuned-baseline ((b) mot-work-per-instr, (c) mot-load-granularity, then mot-register-reads) | PDF p. 3 top, both columns (user, 2026-11-30): source placed early, before mot-setting, so it is met at the foot of p. 2 right where Section III starts |
 
 ## Float map (Section IV)
 | float | label | source | first-citing id | lands |
 |---|---|---|---|---|
-| Table I, one-column `table`, placement `[b]` | tab:related_work_comparison | 2_5_related_work.tex (moved from 1_intro.tex) | rel-prior (the Introduction cites it first) | PDF p. 4 bottom of the right column, below the end of Section IV (source at the end of the section, after rel-close). Section IV now fits in p. 4 right, so a `[t]` table floats above the IV heading onto the top of that column; `[b]` keeps it after the section text |
+| Table I, one-column `table`, placement `[t]` | tab:related_work_comparison | 2_5_related_work.tex (moved from 1_intro.tex) | rel-prior (the Introduction cites it first) | PDF p. 4 top of the left column (user, 2026-11-30), above the last lines of Section III and the IV heading; source at the end of the section, after rel-close, met in p. 4 left |
+| Fig. 2, one-column `figure`, placement `[t]` | fig:tiling_equations | 3_methodology.tex, after design-tcu-tile | design-tcu-tile | PDF p. 4 top of the right column (user, 2026-11-30); source met in p. 4 right |
 
 ## Float map (Sections V–VII), build of the Table II re-layout (12 PDF pages, no cover; PDF page = paper page)
 | float | label | source | first-citing id | lands |
