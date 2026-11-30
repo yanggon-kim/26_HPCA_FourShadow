@@ -10,7 +10,7 @@ stated without numbers beyond 16 threads and issue width four; simple and direct
 Introduction's arc and names; ≤ 80 % of the previous length (233 → 184 texcount words); no V100 → B200 history; two result numbers.
 
 - **[abstract]** (one paragraph)
-  - Message: GEMM is the core of deep learning and GPUs run it on tensor cores; the open Vortex GPGPU can be changed and measured at every layer, but its SIMT core does one MAC per lane per instruction (57 % FMAs in the fastest GEMM kernel); prior Vortex tensor cores neither start from this bottleneck nor are complete; FourShadow implements WMMA, WGMMA and 2:4 sparsity on both in RTL and SimX with threads per warp, issue width and accumulators as build parameters; its sweeps find 16 threads best, issue width four the practical optimum, 2:4 sparsity speeding up only asymmetric configurations by design, more accumulators cutting long-reduction cycles; warp-group MMA speeds up Llama-3.2-1B prefill on an FPGA.
+  - Message: GEMM is the core of deep learning and GPUs run it on tensor cores; the open Vortex GPGPU can be changed and measured at every layer, but its SIMT core does one MAC per lane per instruction (57 % FMAs in the fastest GEMM kernel); prior Vortex tensor cores neither start from this bottleneck nor are complete; FourShadow implements WMMA, WGMMA and 2:4 sparsity on both in RTL and SimX with threads per warp, issue width and accumulators as build parameters; its sweeps find 16 threads best, issue width four the practical optimum, 2:4 sparsity speeding up mainly asymmetric configurations by design, more accumulators cutting long-reduction cycles; warp-group MMA speeds up Llama-3.2-1B prefill on an FPGA.
   - Floats: —
   - Numbers: 57 % ← sec:motivation (mot-work-per-instr), Introduction intro-vortex; 10.18× ← eval-fpga-e2e, Fig. fig:e2e_fpga, Introduction intro-findings
   - Cites: —
@@ -50,13 +50,13 @@ own terms (open, configurable), never as a comparison with NVIDIA.
   - Cites: vortex
   - Links: → sec:design, sec:methodology
 - **[intro-findings]**
-  - Message: The widest tensor core is not the best one: 16 threads per warp give the highest speedup while 32 double the area for less; issue width four is the practical optimum (front end limits wider issue); by design, 2:4 sparsity speeds up only the asymmetric configurations; more accumulator registers cut long-K cycles; on an FPGA warp-group MMA speeds up Llama-3.2-1B prefill 10.18×.
+  - Message: The widest tensor core is not the best one: 16 threads per warp give the highest speedup while 32 double the area for less; issue width four is the practical optimum (front end limits wider issue); by design, 2:4 sparsity speeds up mainly the asymmetric configurations; more accumulator registers cut long-K cycles; on an FPGA warp-group MMA speeds up Llama-3.2-1B prefill 10.18×.
   - Floats: —
   - Numbers: 10.18× ← eval-fpga-e2e
   - Cites: —
   - Links: → eval-nt-speedup, eval-nt-area, eval-iw-area, eval-sparse-sym, eval-nrc, eval-fpga-e2e
 - **[intro-contrib]** (contribution list)
-  - Message: Three contributions: (1) a workload analysis of SIMT GEMM on Vortex; (2) WMMA, WGMMA and 2:4 sparsity implemented in synthesizable RTL and SimX, run end to end on an FPGA and synthesized in ASAP7; (3) one-parameter sweeps and their three findings: 16 threads per warp give the highest tensor-core speedup (eval-nt-speedup, eval-nt-area), issue width 4 is the practical optimum in speedup and area (eval-iw-area), by design, 2:4 sparsity speeds up only asymmetric configurations (eval-sparse-sym); no numbers (¶ intro-findings carries them).
+  - Message: Three contributions: (1) a workload analysis of SIMT GEMM on Vortex; (2) WMMA, WGMMA and 2:4 sparsity implemented in synthesizable RTL and SimX, run end to end on an FPGA and synthesized in ASAP7; (3) one-parameter sweeps and their three findings: 16 threads per warp give the highest tensor-core speedup (eval-nt-speedup, eval-nt-area), issue width 4 is the practical optimum in speedup and area (eval-iw-area), 2:4 sparsity speeds up asymmetric configurations while symmetric ones stay near their dense speed by design (eval-sparse-sym); no numbers (¶ intro-findings carries them).
   - Floats: —
   - Numbers: —
   - Cites: —
