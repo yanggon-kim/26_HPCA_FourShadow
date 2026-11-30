@@ -7,9 +7,9 @@ One column-width figure that merges two earlier one-column figures ((a) with the
         and accumulator count NRC. Values from Part 4 results/paper_numbers.json -> h100_bfix.q2.per_lane.<mode>_nrc<NRC>_nt<NT>.
   (b) layout of fig/sparse_sym_asym_iw1_nw4.pdf (= Part 4 figures/paper_sparse_sym_asym.pdf, drawn by Part 4
         scripts/sym_asym.py figure_compact): 128x128xK GEMM, warp-level MMA, (IW-1, NW-4), SimX whole-processor cycles, raw
-        dense/sparse cycle ratios. Values from Part 4 results/sparse_ispass.json -> sizes["128"].cells["<dtype>|<K>|<NT>"].new
-        (SimX source m2496g = archive/ispass; run ids upc-tf6-symasym-iw1-nw4-nt{4,8,16,32}-m2496g20261130; table and
-        replacement dict in results/SPARSE_ISPASS.md section 1 and G5). Colour scheme as
+        dense/sparse cycle ratios. Values from Part 4 results/sparse_reorder.json -> sizes["128"].cells["<dtype>|<K>|<NT>"].new
+        (SimX source syr, cycle-identical to archive/ispass 7f743eb77 = syrc; run ids spr-r128-symasym-iw1-nw4-nt{4,8,16,32}-{tf32,bf16,fp8}-syr20261130; table
+        and replacement dict in results/SPARSE_REORDER.md section 1 and G7). Colour scheme as
         there: grey below 1, white at 1, red (#E03127) above, diverging normalization centred at 1.0 over [0.6, 1.8].
         Drawn in the style and at the text size of Fig. eval_nt_iw_heatmaps (plot_eval_nt_iw_heatmaps.py): 6.5 pt text,
         9.5 pt rows, framed thread-count columns, thin cell lines, colour bar at the right.
@@ -47,19 +47,19 @@ PER_LANE = {  # (mode, NRC) -> MACs per cycle per thread at NT 8, 16, 32
 # ---- (b) values: dense/sparse speedup, rows (dtype, K), columns NT 4, 8, 16, 32 ----
 DTYPES, KS, NTS_B = ("tf32", "bf16", "fp8"), (128, 256, 512, 1024), (4, 8, 16, 32)
 LAYOUT = {4: "sym.", 8: "asym.", 16: "sym.", 32: "asym."}
-SPARSE = {  # full precision as in sparse_ispass.json (colours use it; cells print two decimals)
-    ("tf32", 128): (0.6812181760327737, 1.5214890691068927, 0.752465732147711, 1.5557242635894322),
-    ("tf32", 256): (0.6750269682426331, 1.644434090619198, 0.7320743442983836, 1.7006124511921987),
-    ("tf32", 512): (0.6713073069983515, 1.5318843793893695, 0.7768206637939541, 1.5529031646683484),
-    ("tf32", 1024): (0.6539506851838662, 1.5060096639866707, 0.787960382144677, 1.5748727782627268),
-    ("bf16", 128): (0.686876044975107, 1.359650905416019, 0.7271674165603385, 1.3876645466646946),
-    ("bf16", 256): (0.6793173418558934, 1.5120173917478452, 0.7617600554587455, 1.5248020738457226),
-    ("bf16", 512): (0.6700289305398426, 1.5971448015484895, 0.7153211281442519, 1.7447100093067018),
-    ("bf16", 1024): (0.6668701079402807, 1.5052805483305003, 0.7533238242561826, 1.5262179777878553),
-    ("fp8", 128): (0.7342952535115189, 1.2432828486688545, 0.8173063325508386, 1.327538031667184),
-    ("fp8", 256): (0.7153019653087104, 1.4125996183634526, 0.7962933531115349, 1.4528020001219586),
-    ("fp8", 512): (0.7164803420205204, 1.5216828105411324, 0.8763151975607928, 1.5215265228021686),
-    ("fp8", 1024): (0.7121703766120462, 1.6161788646046205, 0.8724179007499255, 1.7202655541738539),
+SPARSE = {  # full precision as in sparse_reorder.json (colours use it; cells print two decimals)
+    ("tf32", 128): (0.9447042213142783, 1.5214890691068927, 1.0050373098042775, 1.5557242635894322),
+    ("tf32", 256): (0.9516129830951964, 1.644434090619198, 0.983390832922622, 1.7006124511921987),
+    ("tf32", 512): (0.9506043901478879, 1.5318843793893695, 1.050220128816122, 1.5529031646683484),
+    ("tf32", 1024): (0.9460324773019906, 1.5060096639866707, 1.085184038286943, 1.5748727782627268),
+    ("bf16", 128): (0.9247363294651614, 1.359650905416019, 0.922357801486403, 1.3876645466646946),
+    ("bf16", 256): (0.9278428016709914, 1.5120173917478452, 1.011372519353456, 1.5248020738457226),
+    ("bf16", 512): (0.9346688721257131, 1.5971448015484895, 0.9697624489710978, 1.7447100093067018),
+    ("bf16", 1024): (0.9261050836733923, 1.5052805483305003, 1.0041363477317033, 1.5262179777878553),
+    ("fp8", 128): (0.9500700551411152, 1.2432828486688545, 1.0015596568754874, 1.327538031667184),
+    ("fp8", 256): (0.9613230286831181, 1.4125996183634526, 1.0183606409286465, 1.4528020001219586),
+    ("fp8", 512): (0.9849889963516961, 1.5216828105411324, 1.1659550696301026, 1.5215265228021686),
+    ("fp8", 1024): (1.0009233739315226, 1.6161788646046205, 1.1595509256760403, 1.7202655541738539),
 }
 
 # ---- checks: the numbers the text prints (VII-A1, VII-B1) --------------------------------------------------------
@@ -73,10 +73,11 @@ asym = col(8) + col(32)
 assert all(v > 1 for v in asym) and (min(asym), max(asym)) == (1.24, 1.74) and round(SPARSE[("bf16", 512)][3], 2) == 1.74
 assert max(asym) == round(SPARSE[("bf16", 512)][3], 2) and sorted(asym)[-2] < 1.74   # the maximum cell is unique
 assert sum(max(v[0], v[2]) < min(v[1], v[3]) for v in SPARSE.values()) == 12
-assert sum(v < 1 for v in col(4)) == 12 and (min(col(4)), max(col(4))) == (0.65, 0.73)
-assert (min(col(16)), max(col(16))) == (0.72, 0.88) and sum(v > 1 for v in col(16)) == 0
+full = lambda nt: [SPARSE[r][NTS_B.index(nt)] for r in SPARSE]   # cells above 1 counted at full precision (three print 1.00)
+assert (min(col(4)), max(col(4))) == (0.92, 1.0) and sum(v > 1 for v in full(4)) == 1
+assert (min(col(16)), max(col(16))) == (0.92, 1.17) and sum(v > 1 for v in full(16)) == 9
 
-f_a, f_b = P4 / "paper_numbers.json", P4 / "sparse_ispass.json"
+f_a, f_b = P4 / "paper_numbers.json", P4 / "sparse_reorder.json"
 if f_a.exists() and f_b.exists():
     P = json.loads(f_a.read_text())["h100_bfix"]["q2"]["per_lane"]
     for (mode, nrc), ys in PER_LANE.items():

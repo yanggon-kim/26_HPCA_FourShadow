@@ -62,17 +62,17 @@ Synthesized alone at 16 threads per warp, the TCU grows almost linearly in area 
 
 \subsubsection{Sparse Tensor Cores}\label{sec:eval_sparse_sym}
 % P:eval-sparse-sym
-Sparsity speeds up the asymmetric layouts and slows down the symmetric
-layouts in every cell of Fig.~\ref{fig:wg_nt_sparse}(b). The 8- and
-32-thread cells span 1.24--1.74$\times$, with the maximum for BF16 at
-$K{=}512$ and 32 threads, while the 4- and 16-thread cells span
-0.65--0.73$\times$ and 0.72--0.88$\times$.
-\phantomsection\label{sec:large_sym}The same split holds at $256{\times}256{\times}K$ and $512{\times}512{\times}K$: the asymmetric cells span 1.23--1.78$\times$ and the symmetric cells 0.65--0.95$\times$.
-The ordering follows Section~\ref{sec:design_sparse}: only the asymmetric
-layouts halve the micro-ops of a sparse WMMA. The symmetric layouts keep
-the dense micro-op count, which does not explain their loss; its source
-is not isolated.
-% Sources: Part 4 00_doc/vortex-wgdxa2k/results/sparse_ispass.json (sizes 128/256/512, stats_new) and SPARSE_ISPASS.md G1-G4 [measured, SimX whole-kernel cycles, warp-level MMA at (IW-1, NW-4)]; 128^2: asym 24/24 > 1 (max BF16 K512 NT32 1.7447), NT4 0.65-0.73 and NT16 0.72-0.88 (0/24 symmetric cells > 1); 256^2 asym 1.23-1.78, sym 0.65-0.95; 512^2 asym 1.23-1.75, sym 0.65-0.95 (symmetric below asymmetric in 18/18 rows at both).
+Sparsity speeds up the asymmetric layouts in every cell of
+Fig.~\ref{fig:wg_nt_sparse}(b), while the symmetric layouts stay near
+the dense speed. The 8- and 32-thread cells span 1.24--1.74$\times$
+(maximum for BF16 at $K{=}512$ and 32 threads), and the 4- and 16-thread
+cells 0.92--1.00$\times$ and 0.92--1.17$\times$.
+\phantomsection\label{sec:large_sym}The same split holds at $256{\times}256{\times}K$ and $512{\times}512{\times}K$: the asymmetric cells span 1.23--1.78$\times$ and the symmetric cells 0.92--1.30$\times$.
+The symmetric layouts stay near 1$\times$ by design
+(Section~\ref{sec:design_sparse}): a symmetric micro-op cannot name a
+second $B$ register, so it halves $\mathit{tcN}$, runs half the FEDP
+units and keeps the dense micro-op count.
+% Sources: Part 4 00_doc/vortex-wgdxa2k/results/sparse_reorder.json (sizes 128/256/512, stats_new) and SPARSE_REORDER.md G1-G4 [measured, SimX whole-kernel cycles, warp-level MMA at (IW-1, NW-4); SimX archive/ispass 7f743eb77 (runs on source syr, cycle-identical to the commit, SPARSE_REORDER section 3)]; 128^2: asym 24/24 > 1 (max BF16 K512 NT32 1.7447), NT4 0.92-1.00 and NT16 0.92-1.17 (10/24 symmetric cells > 1 at full precision); 256^2 asym 1.23-1.78, sym 0.92-1.30; 512^2 asym 1.23-1.75, sym 0.93-1.27 (symmetric below both asymmetric cells in 12/12, 18/18, 18/18 rows). Design reason: 3_methodology.tex P:design-sp-sym (four register fields, tcN 2 -> 1, half the FEDP units by thread mask, 16 micro-ops as dense) [source-derived].
 
 % float placed late (cited in VII-A1 and VII-A2): its source here renders it at the top of the column after VII-A2 (p. 10 L at this commit); earlier it shares a column with fig:wg_nt_sparse
 \begin{figure}[t]
