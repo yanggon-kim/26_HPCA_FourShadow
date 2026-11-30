@@ -1,14 +1,15 @@
 """Fig. wg_nt_sparse (Section VII-A1 and VII-B1): (a) warp-group MMA throughput per thread against threads per warp,
 (b) dense-over-sparse speedup heatmap across data type, K and threads per warp.
 
-One column-width figure that merges two earlier one-column figures with the same values:
+One column-width figure that merges two earlier one-column figures ((a) with the same values, (b) with the same layout):
   (a) = fig/wg_nt.pdf (fig/src/wg_nt.py): back-to-back FP16 warp-group MMAs at (IW-4, NW-4), FEDP 1K, stream kernel; dense
         MACs per cycle divided by the IW x NT threads of the warpgroup; one line per operand-staging mode (SS solid, RS dashed)
         and accumulator count NRC. Values from Part 4 results/paper_numbers.json -> h100_bfix.q2.per_lane.<mode>_nrc<NRC>_nt<NT>.
-  (b) = fig/sparse_sym_asym_iw1_nw4.pdf (= Part 4 figures/paper_sparse_sym_asym.pdf, drawn by Part 4 scripts/sym_asym.py
-        figure_compact): 128x128xK GEMM, warp-level MMA, (IW-1, NW-4), SimX whole-processor cycles, raw dense/sparse cycle
-        ratios. Values from Part 4 results/sym_asym_heatmap.json -> configurations["iw1-nw4"].cells[].whole.speedup
-        (run ids wgdxa2k-symasym-iw1-nw4-20261002; same values under paper_numbers.json -> sym_asym). Colour scheme as
+  (b) layout of fig/sparse_sym_asym_iw1_nw4.pdf (= Part 4 figures/paper_sparse_sym_asym.pdf, drawn by Part 4
+        scripts/sym_asym.py figure_compact): 128x128xK GEMM, warp-level MMA, (IW-1, NW-4), SimX whole-processor cycles, raw
+        dense/sparse cycle ratios. Values from Part 4 results/sparse_ispass.json -> sizes["128"].cells["<dtype>|<K>|<NT>"].new
+        (SimX source m2496g = archive/ispass; run ids upc-tf6-symasym-iw1-nw4-nt{4,8,16,32}-m2496g20261130; table and
+        replacement dict in results/SPARSE_ISPASS.md section 1 and G5). Colour scheme as
         there: grey below 1, white at 1, red (#E03127) above, diverging normalization centred at 1.0 over [0.6, 1.8].
         Drawn in the style and at the text size of Fig. eval_nt_iw_heatmaps (plot_eval_nt_iw_heatmaps.py): 6.5 pt text,
         9.5 pt rows, framed thread-count columns, thin cell lines, colour bar at the right.
@@ -46,19 +47,19 @@ PER_LANE = {  # (mode, NRC) -> MACs per cycle per thread at NT 8, 16, 32
 # ---- (b) values: dense/sparse speedup, rows (dtype, K), columns NT 4, 8, 16, 32 ----
 DTYPES, KS, NTS_B = ("tf32", "bf16", "fp8"), (128, 256, 512, 1024), (4, 8, 16, 32)
 LAYOUT = {4: "sym.", 8: "asym.", 16: "sym.", 32: "asym."}
-SPARSE = {  # full precision as in sym_asym_heatmap.json (colours use it; cells print two decimals)
-    ("tf32", 128): (0.7063027801150144, 1.447888801620677, 1.137499482946424, 1.3721744479010185),
-    ("tf32", 256): (0.8165719036067398, 1.3698333016710835, 1.4524609509044182, 1.587377202050066),
-    ("tf32", 512): (1.0968903772357443, 1.5267362468259804, 1.3183236335642803, 1.74546548365446),
-    ("tf32", 1024): (1.0471550764339184, 1.7814415894408067, 1.1155868414227443, 1.6071019629925667),
-    ("bf16", 128): (0.7190035207775464, 1.316392425660009, 0.9100586124931718, 1.3127891297583238),
-    ("bf16", 256): (0.7103041882447584, 1.464451104825417, 1.0374920878448337, 1.4498109879032257),
-    ("bf16", 512): (0.8109157987084381, 1.5135025396504382, 1.2845317265426326, 1.5424529934048898),
-    ("bf16", 1024): (1.0619218276571065, 1.6620857121865313, 1.1621544147826106, 1.67557514864063),
-    ("fp8", 128): (0.8023521651124124, 1.2523448669107256, 1.0082729805013928, 1.2399090783854525),
-    ("fp8", 256): (0.798365578123694, 1.4000020541367746, 1.0553996246385877, 1.3268198410994203),
-    ("fp8", 512): (0.7819542265701753, 1.4650677078858727, 1.1578900312919087, 1.4536864094372082),
-    ("fp8", 1024): (0.8315019591583919, 1.6273952178912725, 1.2704507303384862, 1.6343669154321585),
+SPARSE = {  # full precision as in sparse_ispass.json (colours use it; cells print two decimals)
+    ("tf32", 128): (0.6812181760327737, 1.5214890691068927, 0.752465732147711, 1.5557242635894322),
+    ("tf32", 256): (0.6750269682426331, 1.644434090619198, 0.7320743442983836, 1.7006124511921987),
+    ("tf32", 512): (0.6713073069983515, 1.5318843793893695, 0.7768206637939541, 1.5529031646683484),
+    ("tf32", 1024): (0.6539506851838662, 1.5060096639866707, 0.787960382144677, 1.5748727782627268),
+    ("bf16", 128): (0.686876044975107, 1.359650905416019, 0.7271674165603385, 1.3876645466646946),
+    ("bf16", 256): (0.6793173418558934, 1.5120173917478452, 0.7617600554587455, 1.5248020738457226),
+    ("bf16", 512): (0.6700289305398426, 1.5971448015484895, 0.7153211281442519, 1.7447100093067018),
+    ("bf16", 1024): (0.6668701079402807, 1.5052805483305003, 0.7533238242561826, 1.5262179777878553),
+    ("fp8", 128): (0.7342952535115189, 1.2432828486688545, 0.8173063325508386, 1.327538031667184),
+    ("fp8", 256): (0.7153019653087104, 1.4125996183634526, 0.7962933531115349, 1.4528020001219586),
+    ("fp8", 512): (0.7164803420205204, 1.5216828105411324, 0.8763151975607928, 1.5215265228021686),
+    ("fp8", 1024): (0.7121703766120462, 1.6161788646046205, 0.8724179007499255, 1.7202655541738539),
 }
 
 # ---- checks: the numbers the text prints (VII-A1, VII-B1) --------------------------------------------------------
@@ -69,27 +70,25 @@ for n in (8, 16):
     assert PER_LANE[("rs", n)][1] == PER_LANE[("rs", n)][2]
 col = lambda nt: [round(SPARSE[r][NTS_B.index(nt)], 2) for r in SPARSE]
 asym = col(8) + col(32)
-assert (min(asym), max(asym)) == (1.24, 1.78) and round(SPARSE[("tf32", 1024)][1], 2) == 1.78
-assert sum(max(v[0], v[2]) < min(v[1], v[3]) for v in SPARSE.values()) == 11
-assert round(SPARSE[("tf32", 256)][2], 2) == 1.45 and round(SPARSE[("tf32", 256)][1], 2) == 1.37
-assert sum(v < 1 for v in col(4)) == 9 and (min(v for v in col(4) if v < 1), max(v for v in col(4) if v < 1)) == (0.71, 0.83)
-assert (min(col(16)), max(col(16))) == (0.91, 1.45) and sum(v > 1 for v in col(16)) == 11
+assert all(v > 1 for v in asym) and (min(asym), max(asym)) == (1.24, 1.74) and round(SPARSE[("bf16", 512)][3], 2) == 1.74
+assert max(asym) == round(SPARSE[("bf16", 512)][3], 2) and sorted(asym)[-2] < 1.74   # the maximum cell is unique
+assert sum(max(v[0], v[2]) < min(v[1], v[3]) for v in SPARSE.values()) == 12
+assert sum(v < 1 for v in col(4)) == 12 and (min(col(4)), max(col(4))) == (0.65, 0.73)
+assert (min(col(16)), max(col(16))) == (0.72, 0.88) and sum(v > 1 for v in col(16)) == 0
 
-f_a, f_b = P4 / "paper_numbers.json", P4 / "sym_asym_heatmap.json"
+f_a, f_b = P4 / "paper_numbers.json", P4 / "sparse_ispass.json"
 if f_a.exists() and f_b.exists():
     P = json.loads(f_a.read_text())["h100_bfix"]["q2"]["per_lane"]
     for (mode, nrc), ys in PER_LANE.items():
         for nt, y in zip(NTS_A, ys):
             v = P[f"{mode}_nrc{nrc}_nt{nt}"]["value"]
             assert abs(v - y) < 1e-12, (mode, nrc, nt, v, y)
-    C = json.loads(f_b.read_text())["configurations"]["iw1-nw4"]
-    assert C["plotted_boundary"] == "whole" and C["configuration"]["short_name"] == "(IW-1, NW-4)"
-    cells = {(c["dtype"], c["k"], c["threads"]): c["whole"] for c in C["cells"]}
-    assert len(cells) == 48
+    S = json.loads(f_b.read_text())["sizes"]["128"]
+    assert S["complete"] and S["new_all_pass"] and len(S["cells"]) == 48
     for (t, k), row in SPARSE.items():
         for nt, v in zip(NTS_B, row):
-            c = cells[(t, k, nt)]
-            assert c["status"] == "ok" and abs(c["speedup"] - v) < 1e-12, (t, k, nt, c["speedup"], v)
+            c = S["cells"][f"{t}|{k}|{nt}"]
+            assert c["new_both_pass"] is True and abs(c["new"] - v) < 1e-12, (t, k, nt, c["new"], v)
     print(f"cross-checked 15 values against {f_a} and 48 cells against {f_b}")
 else:
     print("Part 4 JSON not reachable; hard-coded values used unchecked")

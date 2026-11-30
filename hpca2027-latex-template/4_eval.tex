@@ -62,20 +62,17 @@ Synthesized alone at 16 threads per warp, the TCU grows almost linearly in area 
 
 \subsubsection{Sparse Tensor Cores}\label{sec:eval_sparse_sym}
 % P:eval-sparse-sym
-Sparsity speeds up the asymmetric layouts in every cell of
-Fig.~\ref{fig:wg_nt_sparse}(b) and the symmetric layouts less. The 8- and
-32-thread cells span 1.24--1.78$\times$, with the maximum for TF32 at
-$K{=}1024$ and 8 threads, and both symmetric cells sit below both
-asymmetric cells in 11 of 12 rows (the exception: TF32 at $K{=}256$,
-1.45$\times$ at 16 threads against 1.37$\times$ at 8).
-\phantomsection\label{sec:large_sym}The ordering holds at $256{\times}256{\times}K$ and $512{\times}512{\times}K$: the asymmetric cells span 1.21--1.77$\times$, and both symmetric cells sit below both asymmetric cells in 17 of 18 rows and in all 18.
-At 4 threads
-sparsity loses in nine of 12 cells (0.71--0.83$\times$); at 16 threads
-it gains modestly, 0.91--1.45$\times$ and above 1 in 11 of 12 cells. The
-ordering follows Section~\ref{sec:design_sparse}: only the asymmetric
+Sparsity speeds up the asymmetric layouts and slows down the symmetric
+layouts in every cell of Fig.~\ref{fig:wg_nt_sparse}(b). The 8- and
+32-thread cells span 1.24--1.74$\times$, with the maximum for BF16 at
+$K{=}512$ and 32 threads, while the 4- and 16-thread cells span
+0.65--0.73$\times$ and 0.72--0.88$\times$.
+\phantomsection\label{sec:large_sym}The same split holds at $256{\times}256{\times}K$ and $512{\times}512{\times}K$: the asymmetric cells span 1.23--1.78$\times$ and the symmetric cells 0.65--0.95$\times$.
+The ordering follows Section~\ref{sec:design_sparse}: only the asymmetric
 layouts halve the micro-ops of a sparse WMMA. The symmetric layouts keep
-the dense micro-op count, which therefore explains neither the 4-thread
-loss nor the 16-thread gain; their source is not isolated.
+the dense micro-op count, which does not explain their loss; its source
+is not isolated.
+% Sources: Part 4 00_doc/vortex-wgdxa2k/results/sparse_ispass.json (sizes 128/256/512, stats_new) and SPARSE_ISPASS.md G1-G4 [measured, SimX whole-kernel cycles, warp-level MMA at (IW-1, NW-4)]; 128^2: asym 24/24 > 1 (max BF16 K512 NT32 1.7447), NT4 0.65-0.73 and NT16 0.72-0.88 (0/24 symmetric cells > 1); 256^2 asym 1.23-1.78, sym 0.65-0.95; 512^2 asym 1.23-1.75, sym 0.65-0.95 (symmetric below asymmetric in 18/18 rows at both).
 
 % float placed late (cited in VII-A1 and VII-A2): its source here renders it at the top of the column after VII-A2 (p. 10 L at this commit); earlier it shares a column with fig:wg_nt_sparse
 \begin{figure}[t]

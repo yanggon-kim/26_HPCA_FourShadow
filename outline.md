@@ -466,12 +466,12 @@ threads → eval-nt-area, issue width → eval-iw-area, extensions → eval-ext-
   - Links: ← eval-iw-speedup, eval-iw-issue
 
 ### B. Tensor-Core Extensions (`sec:eval_sparse`)
-- **[eval-sparse-sym]** (B.1 "Sparse Tensor Cores", `sec:eval_sparse_sym`, text unchanged)
-  - Message: Sparsity speeds up the asymmetric 2:4 layouts more than the symmetric ones, because only the asymmetric layouts halve the micro-ops of a sparse WMMA.
-  - Floats: Fig. fig:wg_nt_sparse(b) (merged figure; heatmap redrawn from part4 results/sym_asym_heatmap.json, fig/src/wg_nt_sparse.py)
-  - Numbers: 1.24–1.78×, 11 of 12 rows, 1.45 vs 1.37; 256/512: 1.21–1.77×, 17 of 18 / 18; 4 threads 0.71–0.83×; 16 threads 0.91–1.45× (unchanged)
+- **[eval-sparse-sym]** (B.1 "Sparse Tensor Cores", `sec:eval_sparse_sym`)
+  - Message: Sparsity speeds up the asymmetric 2:4 layouts and slows down the symmetric ones in every cell; only the asymmetric layouts halve the micro-ops of a sparse WMMA, and the source of the symmetric loss is not isolated.
+  - Floats: Fig. fig:wg_nt_sparse(b) (merged figure; heatmap from part4 results/sparse_ispass.json, fig/src/wg_nt_sparse.py)
+  - Numbers: 128²: asym 1.24–1.74× (max BF16 K=512, 32 threads), 4 threads 0.65–0.73×, 16 threads 0.72–0.88×; 256/512: asym 1.23–1.78×, sym 0.65–0.95× (part4 SPARSE_ISPASS.md G1–G4)
   - Cites: —
-  - Links: ← intro (asymmetric > symmetric); ← sec:design_sparse
+  - Links: ← intro (asymmetric > symmetric; TODO(main): intro/abstract wording implies a symmetric gain); ← sec:design_sparse
 - **[eval-roofline]** (B.2 "Roofline Model Performance Analysis", `sec:eval_roofline`, moved from A)
   - Message: WGMMA with DXA, 2:4 sparsity and the 2K-wide FEDP raise the throughput of a 512³ SGEMM, and WGMMA raises its arithmetic intensity through larger tiles and shared-memory reuse.
   - Floats: Fig. fig:roofline (first cite)
