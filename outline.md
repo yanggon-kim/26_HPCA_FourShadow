@@ -1,5 +1,5 @@
 # FourShadow (ISPASS 2027): outline
-Synced with: the commit that rewrites the Introduction in six paragraphs (ISPASS); captured: every section
+Synced with: the commit that moves Section III, Fig. 1 and the abstract/Introduction number to the tuned-core numbers (ISPASS, 2026-12-12); captured: every section
 (abstract, I–VIII; Section V captured in the V-G removal commit, before its structural change).
 Check: `main.tex` inputs files relative to the repo root, so run the check on a copy of `main.tex` placed at the repo root
 (e.g. in a scratch copy of the repo): `python3 <skill-dir>/scripts/check_outline.py outline.md main_check.tex`.
@@ -10,9 +10,9 @@ stated without numbers beyond 16 threads and issue width four; simple and direct
 Introduction's arc and names; ≤ 80 % of the previous length (233 → 184 texcount words); no V100 → B200 history; two result numbers.
 
 - **[abstract]** (one paragraph)
-  - Message: GEMM is the core of deep learning and GPUs run it on tensor cores; the open Vortex GPGPU can be changed and measured at every layer, but its SIMT core does one MAC per lane per instruction (57 % FMAs in the fastest GEMM kernel); prior Vortex tensor cores neither start from this bottleneck nor are complete; FourShadow implements WMMA, WGMMA and 2:4 sparsity on both in RTL and SimX with threads per warp, issue width and accumulators as build parameters; its sweeps find 16 threads best, issue width four the practical optimum, 2:4 sparsity speeding up mainly asymmetric configurations by design, more accumulators cutting long-reduction cycles; warp-group MMA speeds up Llama-3.2-1B prefill on an FPGA.
+  - Message: GEMM is the core of deep learning and GPUs run it on tensor cores; the open Vortex GPGPU can be changed and measured at every layer, but its SIMT core does one MAC per lane per instruction (29 % of the fastest GEMM kernel's instructions perform no MAC); prior Vortex tensor cores neither start from this bottleneck nor are complete; FourShadow implements WMMA, WGMMA and 2:4 sparsity on both in RTL and SimX with threads per warp, issue width and accumulators as build parameters; its sweeps find 16 threads best, issue width four the practical optimum, 2:4 sparsity speeding up mainly asymmetric configurations by design, more accumulators cutting long-reduction cycles; warp-group MMA speeds up Llama-3.2-1B prefill on an FPGA.
   - Floats: —
-  - Numbers: 57 % ← sec:motivation (mot-work-per-instr), Introduction intro-vortex; 10.18× ← eval-fpga-e2e, Fig. fig:e2e_fpga, Introduction intro-findings
+  - Numbers: 29 % ← sec:motivation (mot-work-per-instr), Introduction intro-vortex; 10.18× ← eval-fpga-e2e, Fig. fig:e2e_fpga, Introduction intro-findings
   - Cites: —
   - Links: → intro-vortex, intro-prior, intro-fourshadow, intro-findings, mot-work-per-instr, eval-nt-speedup, eval-iw-area, eval-sparse-sym, eval-nrc, eval-fpga-e2e
 
@@ -22,7 +22,7 @@ SIMT core's limit on GEMM · prior Vortex tensor cores' limits · FourShadow ("T
 synthesizable and reconfigurable tensor-core microarchitecture built on the open-source RISC-V Vortex GPGPU", verbatim) · findings ·
 three short contributions. Each paragraph opens with its core message; ≤ 80 % of the previous length (978 texcount words). Removed:
 NVIDIA throughput/transistor/power history, the microbenchmark and simulator paragraph, the 45-variant / 17 % / 45 % numbers, the
-RISC-V-limits paragraph, Q1/Q2 and white-box wording. Key numbers: 57 % (¶ 2) and 10.18× (¶ 5) only. Vortex's value is stated on its
+RISC-V-limits paragraph, Q1/Q2 and white-box wording. Key numbers: 29 % (¶ 2) and 10.18× (¶ 5) only. Vortex's value is stated on its
 own terms (open, configurable), never as a comparison with NVIDIA.
 
 - **[intro-gemm]** (opener)
@@ -32,9 +32,9 @@ own terms (open, configurable), never as a comparison with NVIDIA.
   - Cites: nvidia2017volta (p. 19 "GEMM operations are at the core of neural network training and inferencing"), jouppi2017… (abstract: matrix multiply unit is the heart of the TPU), amd2020cdna1, luo2025… (warpgroup of four warps), nvidia2020ampere, mishra2021…
   - Links: → intro-vortex
 - **[intro-vortex]**
-  - Message: Vortex is an open platform for studying GPU microarchitecture (full open stack, RTL + SimX, standard RISC-V, threads per warp / warps / issue width as build parameters, Section II) and is widely used in research, in the three ways of bg-platform (base for new hardware units, RTL to synthesize, design-space exploration; one short sentence, references only), but its SIMT core runs GEMM inefficiently: one MAC per lane per instruction, so only 57 % of the fastest tuned GEMM kernel's instructions are FMAs (Section III).
+  - Message: Vortex is an open platform for studying GPU microarchitecture (full open stack, RTL + SimX, standard RISC-V, threads per warp / warps / issue width as build parameters, Section II) and is widely used in research, in the three ways of bg-platform (base for new hardware units, RTL to synthesize, design-space exploration; one short sentence, references only), but its SIMT core runs GEMM inefficiently: one MAC per lane per instruction, so 29 % of the fastest tuned GEMM kernel's instructions perform no MAC (Section III).
   - Floats: —
-  - Numbers: 57 % ← mot-work-per-instr
+  - Numbers: 29 % ← mot-work-per-instr
   - Cites: vortex; gouk2025cxlgpu, sarda2025decoupled, wang2025vorion, crouzet2024coordinating (base); gouk2024breaking, bonet2025metasat, machetti2025egpu, goldblatt2026hightide (RTL); sarda2023optimising, zerva2026scrooge, pu2026vortexsynth (design-space exploration). User 2026-11-30: works outside the Vortex group's H. Kim (pu2026vortexsynth kept by the user); vortex, pu2025warplevel and han2021cuda only in bg-platform; II-B is not lengthened, so the intro list is longer than bg-platform's; no Vortex tensor-core works (intro-prior)
   - Links: → sec:background, bg-platform, sec:motivation, contribution 1
 - **[intro-prior]**
@@ -131,45 +131,49 @@ Turing/Ampere reverse engineering extended to Blackwell.
   - Links: → sec:motivation; TODO(ispass): Intro Q1, tab:config and the evaluation still compare with RTX 5080/H100
 
 ## III. Motivation  (hpca2027-latex-template/2_3_motivation.tex)
-Sources (Part 4, read-only): `00_doc/vortex-wgdxa2k/results/MOTIVATION_MASTER.md` [MM], `MOTIV_MASTER_FQ16.md` [FQ16],
-`MOTIV_MASTER_TC_TABLES.md` [TCT], `MOTIV_FIG1_DATA.md` + `motiv_fig1_data.json` [F1D]; plan `00_doc/ispass_direction/motivation/MOTIVATION_PAGE_PLAN.md` §0, §3.0 (point/paragraph matrix).
+Sources (Part 4, read-only, SimX on upstream Vortex b3e6053a3): `00_doc/vortex-wgdxa2k/results/MOTIV_B3.md` [B3] (§2.2 chain,
+§3.1 per tile, §3.2 GEMV), `MOTIV_B3_TABLES.md` (T4 accounting, T5 chain, T6 GEMV, T8 per-tile roles and register reads),
+`motiv_b3.json` (keys chain, fig1, gemv, acct); plan `00_doc/ispass_direction/motivation/MOTIVATION_PAGE_PLAN.md` §0, §3.0
+(point/paragraph matrix). Reference core `nt8-w4-iw1-wide`; tuned core `nt8-w16-iw1-gpr16-wide`; peak 16 FLOP/cycle.
+Rule (user via main, 2026-12-12): the paper never mentions load width or wide loads, the fetch L0, FPU-queue or flags changes, or
+any version history; numbers are those of the default setting (the `-wide` builds; the best kernel of each link over 89 variants).
 Rule (user, 2026-11-23): one point = one paragraph = one message and its own data; no datum appears in two point paragraphs.
 Selection rule: only inefficiencies a SIMT design cannot tune away are points; the tunable limits form the baseline.
 
 - **[mot-setting]** (opener, no head)
-  - Message: Even the best of 45 FP32 SIMT kernels reaches a small share of SIMT-only Vortex's lane peak, so the section first tunes the core and then measures four inefficiencies tuning leaves; it defines the thread tile (each thread computes an r×c block of C, so a larger tile reuses each loaded element in more MACs).
+  - Message: Even the best of 89 FP32 SIMT kernels reaches a small share of SIMT-only Vortex's lane peak, so the section first tunes the core and then measures four inefficiencies tuning leaves; it defines the thread tile (each thread computes an r×c block of C, so a larger tile reuses each loaded element in more MACs).
   - Floats: —
-  - Numbers: 8 threads, 4 warps, IW 1, peak 16 FLOP/cycle [S]; 45 FP32 variants ← F1D §3 (MM's 55 rows = 45 FP32 + 10 BF16/INT8-storage); 17 % (2.71 FLOP/cycle, 128×128×512) ← FQ16 §2 ref row
+  - Numbers: 8 threads, 4 warps, IW 1, peak 16 FLOP/cycle [S]; 89 FP32 variants (45 scalar + 44 wide) ← B3 §2.1, §3.3, T7; 37 % (37.35, 5.98 FLOP/cycle, `rt-t4x4-b8x1-k8-gl-wa1-wb2`, 128×128×512) ← T5 Reference row, wide column
   - Cites: —
   - Links: → mot-tuned-baseline, mot-work-per-instr, mot-load-granularity, mot-register-reads, mot-gemv-bytes
 - **[mot-tuned-baseline]** "Tuned baseline."
-  - Message: Four limits of the reference core (FPU queue, flags ordering, dispatch credits, register banks) are microarchitectural, and removing them lifts the GEMM to under half of the peak, below an ideal-SIMT cap of 57 % (explained by mot-work-per-instr).
+  - Message: Two limits of the reference core (dispatch credits, register banks) are microarchitectural; 16 warps and then 8 and 16 register banks remove them and lift the GEMM from 37 % to 61 % of the peak, below an ideal-SIMT cap of 71 % (explained by mot-work-per-instr).
   - Floats: Fig. fig:motiv_simt(a) (first cite)
-  - Numbers: 17 % → 45 % (44.9, b8x2-gl) ← FQ16 §2, §5b.4; 57 % [D] = 2·4.54/16 ← TCT F; tuned core NW 16, FQ 16, DQ 8, 8 GPR banks
+  - Numbers: credits 4 per unit at 4 warps, FPU 8 at 16 warps [S] `VX_config.toml:159-165` (max(DQ, min(8, (NW // IW) & −8)), DQ 4); FPU dispatch-credit waits 28 % (28.2) of issue-slot cycles at the reference; bank-conflict waits 36 % (36.4) at 16 warps, 4 % (3.6) on the tuned core ← T4/T5 binding (JSON chain.binding_wide, acct; kernel `rt-t4x4-b8x1-k16-gl-wa1-wb4`); chain 37.4 → 45.0 → 55.0 → 60.5 % (61) ← T5 wide column, B3 §2.2; 71 % [D] = 2·5.662/16 (70.8) ← T5; tuned core NW 16, 16 GPR banks, defaults otherwise
   - Cites: —
-  - Links: ← mot-setting; → mot-work-per-instr (why 57 %); TODO(main): evaluation SIMT baseline differs (sec:eval_threads)
+  - Links: ← mot-setting; → mot-work-per-instr (why 71 %); TODO(main): evaluation SIMT baseline differs (sec:eval_threads)
 - **[mot-work-per-instr]** "Work per instruction."
-  - Message: Only FMAs perform MACs (at most 8 per warp instruction), and only 57 % of the fastest kernel's instructions are FMAs, so it averages 4.5 MACs per warp instruction and even one instruction per cycle reaches only 57 % of the peak; no thread tile raises the FMA share.
+  - Message: Only FMAs perform MACs (at most 8 per warp instruction), and 29 % of the fastest kernel's instructions perform no MAC, so it averages 5.7 of 8 MACs per warp instruction and even one instruction per cycle reaches only 71 % of the peak; no thread tile raises the FMA share.
   - Floats: Fig. fig:motiv_simt(b) (first cite): share of warp instructions by role per thread tile
-  - Numbers: 8 MACs per FMA warp instruction [S] (NT 8); FMA share 57 % (56.7, direct 4×4 `rt-t4x4-b8x1-k8-gl`, the highest of the five tiles: 21 / 42 / 57 / 37 / 32 %) ← F1D §1.3; 4.5 MACs per warp instruction (4.536 = 8 × 0.567) ← F1D §1.3; 57 % of peak = 2·4.54/16 ← mot-tuned-baseline
+  - Numbers: 8 MACs per FMA warp instruction [S] (NT 8); non-MAC share 29 % [D] = 100 − FMA share 70.8 (4×4 `rt-t4x4-b8x1-k16-gl-wa1-wb4`, the highest of the five tiles: 21.2 / 41.6 / 70.8 / 44.8 / 35.9 %) ← T8 tuned rows, B3 §3.1; 5.7 MACs per warp instruction (5.662) ← T8; 71 % of peak = 2·5.662/16 ← mot-tuned-baseline
   - Cites: —
   - Links: ← mot-tuned-baseline; → mot-common-cause (sec:eval_threads, sec:eval_iw)
 - **[mot-load-granularity]** "Load granularity."
-  - Message: A load moves one element per lane, so every operand enters the register file element by element: a larger tile loads fewer words per MAC, a warp-shared value is loaded into every lane, and a narrow element costs the same load plus a conversion; shared-memory staging does not remove the loads.
+  - Message: A load fills each lane's registers with that lane's own elements: a larger tile loads fewer words per MAC, but a warp-shared value is loaded into every lane, and a narrow element costs the same load plus a conversion; shared-memory staging does not remove the loads.
   - Floats: Fig. fig:motiv_simt(c), lower series (words loaded per MAC)
-  - Numbers: words loaded per MAC 2 → 0.25 (tile 1×1 → 8×8) [S, measured within 0.5 %] ← F1D §2; FP16 `flh` + `fcvt.s.h`, INT8 byte load + integer arithmetic [S] (plan §3.0); no speeds or bytes of narrow formats (mot-gemv-bytes owns them)
+  - Numbers: words loaded per MAC 2 → 0.25 (tile 1×1 → 8×8) [S, measured global words within 0.5 %] ← T8, B3 §3.1; FP16 `flh` + `fcvt.s.h`, INT8 byte load + integer arithmetic [S] (plan §3.0); no speeds or bytes of narrow formats (mot-gemv-bytes owns them)
   - Cites: —
   - Links: → mot-gemv-bytes (per-element mechanism); the evaluation link (loads) was dropped with sec:eval_delay_a (`% TODO(main)` at mot-common-cause)
 - **[mot-register-reads]** "Register-file reads."
   - Message: Once loaded, an operand is read from the register file at every MAC that uses it: never fewer than three reads per MAC at any thread tile, with the minimum at a mid-size tile between address arithmetic (small tiles) and spills (large tiles).
   - Floats: Fig. fig:motiv_simt(c), upper series (register reads per MAC)
-  - Numbers: 3 reads per FMA [S, measured 3.00]; minimum 3.9 GPR lane-reads per MAC at 4×4 (3.935) ← F1D §2 (curve 7.96 / 4.69 / 3.94 / 5.38 / 6.05); no words-loaded numbers (mot-load-granularity owns them)
+  - Numbers: 3 reads per FMA [S, measured 3.007]; minimum 3.5 GPR lane-reads per MAC at 4×4 (3.487) ← T8, B3 §3.1 (curve 7.96 / 4.69 / 3.49 / 4.76 / 5.60); no words-loaded numbers (mot-load-granularity owns them)
   - Cites: —
   - Links: ← mot-load-granularity; → mot-common-cause (sec:eval_nrc)
 - **[mot-gemv-bytes]** "Narrow weights in decode GEMV."
   - Message: In decode GEMV, where DRAM bytes should set the speed, SIMT is bound by instructions, so narrow weights take fewer bytes without running faster.
   - Floats: —
-  - Numbers: FP32 GEMV 9.4 B/cycle from DRAM = a quarter (23.9 %) of the 39.5 B/cycle of a load-only streaming kernel on the same tuned core ← F1D §4 (DQ 8 with 4 or 8 banks); INT8 a quarter of the FP32 bytes (storage 0.25×; measured 0.25× on the 4-bank cores) and 0.8× speed (0.788 / 0.792 / 0.789 on three cores) ← F1D §4
+  - Numbers: FP32 GEMV 11.6 B/cycle (11.56, `gemv-cw-r8-f32`) from DRAM = 29 % (28.7) of the 40.33 B/cycle of a load-only streaming kernel (`streaml-u1`) on the same tuned core ← T6, B3 §3.2; INT8 (`gemv-cm-r4-i8`) a quarter of the FP32 bytes (0.25× compulsory; measured DRAM traffic 0.575× from a 16-warp L1 re-fetch, not printed) and 0.75× speed (0.749 of that FP32 GEMV) ← T6, B3 §3.2; software 2:4 clause [S] unchanged
   - Cites: —
   - Links: ← mot-load-granularity (per-element mechanism); → mot-common-cause (sec:eval_sparse)
 - **[mot-common-cause]** (closing, no head)
