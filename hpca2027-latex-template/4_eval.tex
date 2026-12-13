@@ -3,18 +3,7 @@
 \subsection{Scaling Across the SIMT Hierarchy}\label{sec:eval_hierarchy}
 
 \subsubsection{Threads/Warp}\label{sec:eval_threads}
-% P:eval-nt-speedup
-Fig.~\ref{fig:threads_sweep}(a) compares TCU SGEMM with scalar FP32 execution
-at the same thread count. Packing more low-precision elements raises
-speedup from 3.55--6.44$\times$ for TF32 to 9.53--27.46$\times$ for FP8.
-Most notably, we find that the 16-thread configuration is consistently the strongest and reaches
-27.46$\times$, while increasing to 32 threads (the common warp size) does not improve performance
-further. This shows that Tensor Core scaling is non-monotonic with warp width
-and depends significantly on tile geometry and pipeline utilization.
-
-% P:eval-nt-block
-Warp-group MMA keeps this advantage, as the Block equations of Fig.~\ref{fig:tiling_equations} show. Eqs.~(\ref{eq:block_cap})--(\ref{eq:block_tc}) arrange the $\mathit{block\_cap}{=}\mathit{NT}$ FEDP units of a micro-op as a near-square $\mathit{tcM}{\times}\mathit{tcN}$ grid, and each lane's dot product is $\mathit{tcK}{=}\mathit{block\_cap}/\max(\mathit{tcM},\mathit{tcN})$ words: the block is $4{\times}2{\times}2$, $4{\times}4{\times}4$ and $8{\times}4{\times}4$ at 8, 16 and 32 threads, or 4, 8 and 8 FP16 multiply-accumulates (MACs) per lane and micro-op. A warp issues $2\,\mathit{NRC}$ micro-ops per dense step at every $\mathit{NT}$ (Fig.~\ref{fig:wgmma_operation}(c)), each at a fixed cost, plus about one cycle per 64-byte operand line. A lane's work thus doubles from 8 to 16 threads but not from 16 to 32, where only $\mathit{tcM}$ doubles, and with it $A$: 16 to 32 shared-memory lines per SS step ($\mathit{IW}{=}4$, $\mathit{NRC}{=}32$). In MACs per cycle over the warpgroup's $\mathit{IW}{\times}\mathit{NT}$ threads, from back-to-back FP16 warp-group MMAs at (IW-4, NW-4), 16 threads is 11--19\% ahead of 32 in SS mode (3.48 against 3.14 at $\mathit{NRC}{=}32$, Fig.~\ref{fig:wg_nt_sparse}(a)) and level in RS mode. The 16-thread peak thus follows from the per-lane dot product, which stops growing beyond 16 threads.
-
+% float placed before eval-nt-speedup: met in the column where VII starts, so Fig. 6 renders at its top
 \begin{figure}
     \centering
     \includegraphics[width=\columnwidth]
@@ -26,6 +15,17 @@ Warp-group MMA keeps this advantage, as the Block equations of Fig.~\ref{fig:til
     \label{fig:threads_sweep}
     \label{fig:iw_sweep}
 \end{figure}
+% P:eval-nt-speedup
+Fig.~\ref{fig:threads_sweep}(a) compares TCU SGEMM with scalar FP32 execution
+at the same thread count. Packing more low-precision elements raises
+speedup from 3.55--6.44$\times$ for TF32 to 9.53--27.46$\times$ for FP8.
+Most notably, we find that the 16-thread configuration is consistently the strongest and reaches
+27.46$\times$, while increasing to 32 threads (the common warp size) does not improve performance
+further. This shows that Tensor Core scaling is non-monotonic with warp width
+and depends significantly on tile geometry and pipeline utilization.
+
+% P:eval-nt-block
+WGMMA keeps this advantage, as the Block equations of Fig.~\ref{fig:tiling_equations} show. Eqs.~(\ref{eq:block_cap})--(\ref{eq:block_tc}) arrange the $\mathit{block\_cap}{=}\mathit{NT}$ FEDP units of a micro-op as a near-square $\mathit{tcM}{\times}\mathit{tcN}$ grid, and each lane's dot product is $\mathit{tcK}{=}\mathit{block\_cap}/\max(\mathit{tcM},\mathit{tcN})$ words: the block is $4{\times}2{\times}2$, $4{\times}4{\times}4$ and $8{\times}4{\times}4$ at 8, 16 and 32 threads, or 4, 8 and 8 FP16 multiply-accumulates (MACs) per lane and micro-op. A warp issues $2\,\mathit{NRC}$ micro-ops per dense step at every $\mathit{NT}$ (Fig.~\ref{fig:wgmma_operation}(c)), each at a fixed cost, plus about one cycle per 64-byte operand line. A lane's work thus doubles from 8 to 16 threads but not from 16 to 32, where only $\mathit{tcM}$ doubles, and with it $A$: 16 to 32 shared-memory lines per SS step ($\mathit{IW}{=}4$, $\mathit{NRC}{=}32$). In MACs per cycle over the warpgroup's $\mathit{IW}{\times}\mathit{NT}$ threads, from back-to-back FP16 WGMMAs at (IW-4, NW-4), 16 threads is 11--19\% ahead of 32 in SS mode (3.48 against 3.14 at $\mathit{NRC}{=}32$, Fig.~\ref{fig:wg_nt_sparse}(a)) and level in RS mode. The 16-thread peak thus follows from the per-lane dot product, which stops growing beyond 16 threads.
 
 % P:eval-nt-area
 In ASAP7, the TCU grows by 1.95$\times$, 3.43$\times$ and 2.00$\times$ from 4 to 8, 16 and 32 threads per warp, at 16 warps and $\mathit{IW}{=}1$ (Fig.~\ref{fig:asic_area}(a), Section~\ref{sec:eval_asic}): each step doubles the FEDP units, and the step from 8 to 16 threads also doubles each unit's dot product. The BF16 speedup of Fig.~\ref{fig:threads_sweep}(a) follows only the latter: it falls by 3--6\% from 4 to 8 threads, rises by 1.55--1.86$\times$ at 16, and falls by 21--38\% at 32 while the TCU doubles to 91.7\,k$\mu$m$^2$. Thirty-two threads thus spend twice the TCU area of 16 for less speedup.
@@ -36,9 +36,9 @@ In ASAP7, the TCU grows by 1.95$\times$, 3.43$\times$ and 2.00$\times$ from 4 to
     \centering
     \includegraphics[width=\columnwidth]
     {hpca2027-latex-template/fig/wg_nt_sparse.pdf}
-    \caption{(a)~Warp-group MMA throughput per thread, lines labelled by
+    \caption{(a)~WGMMA throughput per thread, lines labelled by
     mode and $\mathit{NRC}$. (b)~Dense-over-sparse speedup of a
-    $128{\times}128{\times}K$ GEMM with warp-level MMA at (IW-1, NW-4).}
+    $128{\times}128{\times}K$ GEMM with WMMA at (IW-1, NW-4).}
     \label{fig:wg_nt_sparse}
 \end{figure}
 
@@ -51,7 +51,7 @@ four.
 % TODO(ispass): fig:iw_sweep(b) -- the printed IW-8 row (1.18--2.02x over IW 1) is not reproduced; the final SimX (IW-8, NW-8) cell gives 2.80--3.20x per K step (IW_NW_SWEEP.md section 3).
 
 % P:eval-iw-issue
-The returns diminish because instruction issue, not the tensor core or shared memory, bounds the kernel. In the dense warp-group GEMM loop at (IW-4, NW-4), 8 threads per warp and $\mathit{NRC}{=}8$, the warp-group MMA is 2.1--2.5\% of a $K$ step, and the rest stages $A$ and $B$ into shared memory on the integer and load/store units. With four warps per core, the kernel issues 0.42--0.44 instructions per cycle at every issue width and uses 1.5--1.7\% of the shared-memory bank bandwidth, so a wider issue gains only the instructions saved by staging $B$ once for a larger warpgroup. Growing the warps with the issue width, to (IW-2, NW-8), (IW-4, NW-16) and (IW-8, NW-32), speeds up a $K$ step over (IW-1, NW-4) by 2.4--2.5$\times$, 3.2--3.5$\times$ and 3.6--3.9$\times$ rather than 2, 4 and 8$\times$: from (IW-4, NW-16) on, the core schedules a warp in 93--99\% of cycles, because its front end fetches one warp instruction per cycle whatever the issue width. The warp-group MMA escapes this bound because each instruction expands into $2\,\mathit{NRC}$ micro-ops that keep its warp's tensor block busy.
+The returns diminish because instruction issue, not the tensor core or shared memory, bounds the kernel. In the dense warp-group GEMM loop at (IW-4, NW-4), 8 threads per warp and $\mathit{NRC}{=}8$, the WGMMA is 2.1--2.5\% of a $K$ step, and the rest stages $A$ and $B$ into shared memory on the integer and load/store units. With four warps per core, the kernel issues 0.42--0.44 instructions per cycle at every issue width and uses 1.5--1.7\% of the shared-memory bank bandwidth, so a wider issue gains only the instructions saved by staging $B$ once for a larger warpgroup. Growing the warps with the issue width, to (IW-2, NW-8), (IW-4, NW-16) and (IW-8, NW-32), speeds up a $K$ step over (IW-1, NW-4) by 2.4--2.5$\times$, 3.2--3.5$\times$ and 3.6--3.9$\times$ rather than 2, 4 and 8$\times$: from (IW-4, NW-16) on, the core schedules a warp in 93--99\% of cycles, because its front end fetches one warp instruction per cycle whatever the issue width. The WGMMA escapes this bound because each instruction expands into $2\,\mathit{NRC}$ micro-ops that keep its warp's tensor block busy.
 % Sources: 00_doc/vortex-wgdxa2k/results/SMEM_BW_IW.md (staging IPC, banks), IW_NW_SWEEP.md sections 2 and 4 (NW-4 IPC 0.416-0.437, bank use 0.015-0.017) + iw_nw_sweep.json (diagonal, sched. busy); fetch: SimX core.cpp:330-358.
 
 % P:eval-iw-area
@@ -123,7 +123,7 @@ FEDP2K alone changes dense WGMMA throughput only slightly, to
 Fig.~\ref{fig:asic_breakdown} breaks down the cell area of the full-featured FourShadow core of the feature ladder (Section~\ref{sec:eval_asic}), and each extension adds the following:
 \begin{itemize}
     \item \textbf{2:4 sparsity} adds 1,745\,$\mu$m$^2$ (10\%) to the TCU for the metadata SRAM and the gather logic that selects the kept $B$ values; the core grows by 0.4\%.
-    \item \textbf{Warp-group MMA with DXA} adds 11,419\,$\mu$m$^2$ (3.9\%) and 3.2\% power, of which the DXA engine is 9,285\,$\mu$m$^2$ and the TCU's tile buffers and control 1,571\,$\mu$m$^2$.
+    \item \textbf{WGMMA with DXA} adds 11,419\,$\mu$m$^2$ (3.9\%) and 3.2\% power, of which the DXA engine is 9,285\,$\mu$m$^2$ and the TCU's tile buffers and control 1,571\,$\mu$m$^2$.
     \item \textbf{The 2K-wide FEDP} grows the TCU by 34\% (6,254\,$\mu$m$^2$), 2.1\% of the core, for 0.8\% more power.
 \end{itemize}
 
@@ -220,7 +220,7 @@ DXA engine 2.5\%, the LSU 1.4\% and the SFU 0.9\%.
 
 % P:eval-fpga-e2e
 Fig.~\ref{fig:e2e_fpga} shows end-to-end speedups over the dense
-warp-level MMA (WMMA) baseline. WGMMA alone reaches 10.28$\times$ for
+WMMA baseline. WGMMA alone reaches 10.28$\times$ for
 MoE, 10.18$\times$ for Llama-3.2-1B prefill, 7.76$\times$ for decode,
 4.24$\times$ for attention and 3.13$\times$ for CNN, but only
 1.71$\times$ for NeRF and 1.05$\times$ for FlashAttention. Sparsity

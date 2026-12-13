@@ -1,5 +1,5 @@
 # FourShadow (ISPASS 2027): outline
-Synced with: the commit that moves VII-B1, Fig. 7(b) and the abstract/Introduction sparsity finding to the SPARSE_B3 numbers (ISPASS, 2026-12-12); captured: every section
+Synced with: the commit that applies the co-worker's proofreading comments #1–#6 (WMMA/WGMMA defined at first use, II-B split, GEMV and DXA defined, Fig. 5 restored; ISPASS, 2026-12-12); captured: every section
 (abstract, I–VIII; Section V captured in the V-G removal commit, before its structural change).
 Check: `main.tex` inputs files relative to the repo root, so run the check on a copy of `main.tex` placed at the repo root
 (e.g. in a scratch copy of the repo): `python3 <skill-dir>/scripts/check_outline.py outline.md main_check.tex`.
@@ -8,9 +8,12 @@ Check: `main.tex` inputs files relative to the repo root, so run the check on a 
 Rules (user via main, 2026-11-29): no Q1, no NVIDIA comparison, no TMEM, no "white-box counterpart"; keep the problem move; findings
 stated without numbers beyond 16 threads and issue width four; simple and direct. 2026-11-29 (second pass): follow the six-paragraph
 Introduction's arc and names; ≤ 80 % of the previous length (233 → 184 texcount words); no V100 → B200 history; two result numbers.
+Terms (co-worker proofreading, user-approved 2026-12-12): the abstract defines "warp-level and warp-group matrix multiply-accumulate (WMMA and
+WGMMA)", the Introduction defines both again in intro-gemm; every later use says WMMA / WGMMA (headings and table heads may keep the spelled-out form).
+No edit may raise a paragraph's word count (offset in the same paragraph).
 
 - **[abstract]** (one paragraph)
-  - Message: GEMM is the core of deep learning and GPUs run it on tensor cores; the open Vortex GPGPU can be changed and measured at every layer, but its SIMT core does one MAC per lane per instruction (29 % of the fastest GEMM kernel's instructions perform no MAC); prior Vortex tensor cores neither start from this bottleneck nor are complete; FourShadow implements WMMA, WGMMA and 2:4 sparsity on both in RTL and SimX with threads per warp, issue width and accumulators as build parameters; its sweeps find 16 threads best, issue width four the practical optimum, 2:4 sparsity speeding up only the asymmetric configurations, more accumulators cutting long-reduction cycles; warp-group MMA speeds up Llama-3.2-1B prefill on an FPGA.
+  - Message: GEMM is the core of deep learning and GPUs run it on tensor cores; the open Vortex GPGPU can be changed and measured at every layer, but its SIMT core does one MAC per lane per instruction (29 % of the fastest GEMM kernel's instructions perform no MAC); prior Vortex tensor cores neither start from this bottleneck nor are complete; FourShadow implements WMMA, WGMMA and 2:4 sparsity on both in RTL and SimX with threads per warp, issue width and accumulators as build parameters; its sweeps find 16 threads best, issue width four the practical optimum, 2:4 sparsity speeding up only the asymmetric configurations, more accumulators cutting long-reduction cycles; WGMMA speeds up Llama-3.2-1B prefill on an FPGA.
   - Floats: —
   - Numbers: 29 % ← sec:motivation (mot-work-per-instr), Introduction intro-vortex; 10.18× ← eval-fpga-e2e, Fig. fig:e2e_fpga, Introduction intro-findings
   - Cites: —
@@ -23,10 +26,10 @@ synthesizable and reconfigurable tensor-core microarchitecture built on the open
 three short contributions. Each paragraph opens with its core message; ≤ 80 % of the previous length (978 texcount words). Removed:
 NVIDIA throughput/transistor/power history, the microbenchmark and simulator paragraph, the 45-variant / 17 % / 45 % numbers, the
 RISC-V-limits paragraph, Q1/Q2 and white-box wording. Key numbers: 29 % (¶ 2) and 10.18× (¶ 5) only. Vortex's value is stated on its
-own terms (open, configurable), never as a comparison with NVIDIA.
+own terms (open, configurable), never as a comparison with NVIDIA (the "independent of NVIDIA's design" clause was dropped, 2026-12-12).
 
 - **[intro-gemm]** (opener)
-  - Message: GEMM is the core of deep-learning training and inference, so accelerators are built around matrix-multiply units and GPUs add tensor cores beside the SIMT pipeline; GPU tensor cores have since gained warp-group MMA and 2:4 structured sparsity.
+  - Message: GEMM is the core of deep-learning training and inference, so accelerators are built around matrix-multiply units and GPUs add tensor cores beside the SIMT pipeline, which execute a whole tile's MMA as one warp-level MMA (WMMA) instruction (WMMA defined here); GPU tensor cores have since gained warp-group MMA (WGMMA, defined here) and 2:4 structured sparsity.
   - Floats: —
   - Numbers: —
   - Cites: nvidia2017volta (p. 19 "GEMM operations are at the core of neural network training and inferencing"), jouppi2017… (abstract: matrix multiply unit is the heart of the TPU), amd2020cdna1, luo2025… (warpgroup of four warps), nvidia2020ampere, mishra2021…
@@ -44,13 +47,13 @@ own terms (open, configurable), never as a comparison with NVIDIA.
   - Cites: kim2025virgo, rout2026tenfour…, nada2025cooperative
   - Links: → rel-limit-motivation, rel-limit-implementation
 - **[intro-fourshadow]**
-  - Message: FourShadow (verbatim opener) implements warp-level MMA, warp-group MMA (operands from registers and shared memory or shared memory alone, staged by DXA) and 2:4 sparsity on both, in RTL and SimX; threads per warp, issue width, accumulator registers, operand staging, dot-product length and data format are build parameters changed one at a time; measured in SimX cycles, end to end on an FPGA, area in ASAP7.
+  - Message: FourShadow (verbatim opener) implements WMMA, WGMMA (operands from registers and shared memory or shared memory alone; tiles copied from global into shared memory asynchronously by DXA, Vortex's tile-copy engine, which defines DXA by its role, no expansion of the acronym) and 2:4 sparsity on both, in RTL and SimX; threads per warp, issue width, accumulator registers, operand staging, dot-product length and data format are build parameters changed one at a time; measured in SimX cycles, end to end on an FPGA, area in ASAP7.
   - Floats: Fig. fig:figure_integration (pointer)
   - Numbers: —
   - Cites: vortex
   - Links: → sec:design, sec:methodology
 - **[intro-findings]**
-  - Message: The widest tensor core is not the best one: 16 threads per warp give the highest speedup while 32 double the area for less; issue width four is the practical optimum (front end limits wider issue); 2:4 sparsity speeds up only the asymmetric configurations; more accumulator registers cut long-K cycles; on an FPGA warp-group MMA speeds up Llama-3.2-1B prefill 10.18×.
+  - Message: The widest tensor core is not the best one: 16 threads per warp give the highest speedup while 32 double the area for less; issue width four is the practical optimum (front end limits wider issue); 2:4 sparsity speeds up only the asymmetric configurations; more accumulator registers cut long-K cycles; on an FPGA WGMMA speeds up Llama-3.2-1B prefill 10.18×.
   - Floats: —
   - Numbers: 10.18× ← eval-fpga-e2e
   - Cites: —
@@ -91,13 +94,31 @@ Turing/Ampere reverse engineering extended to Blackwell.
   - Sources: pinned `hw/rtl/VX_socket.sv:142-148,194-196` (I- and D-cache clusters per socket), `VX_cluster.sv:211-237` (L2 per cluster), `VX_config.toml:4-6,47-55,92` [S]
   - Cites: —
   - Links: → sec:bg_issue (issue slots), bg-nv-config
-- **[bg-platform]** (II-B "Vortex as a Research Platform", `sec:bg_platform`)
-  - Message: Prior work uses the open Vortex stack in three ways, as a base for new hardware units, as RTL to synthesize, and as a platform for design-space exploration; tensor-core work on Vortex is left to Section IV.
+- **[bg-platform]** (II-B "Vortex as a Research Platform", `sec:bg_platform`; opener, no head; split into three run-in paragraphs 2026-12-12, co-worker comment #4, same content, the frame's list now carried by the heads)
+  - Message: Because every layer of Vortex is open, prior work uses it in three ways.
   - Floats: —
-  - Numbers: 10× fewer dynamic instructions on average ← Sarda et al. arXiv 2512.00032 abstract + §VI-2; 32 cores on Stratix 10 ← vortex (MICRO'21 abstract); 16 nm ← e-GPU arXiv 2505.08421 abstract
-  - Sources: Gouk et al.: HotStorage'24 abstract (CXL root ports, controller at RTL level) + CXL-GPU (arXiv 2506.15601v1 = IEEE Micro 45(6)) "our controller's RTL design was embedded" in Vortex; Sarda et al. arXiv 2512.00032 abstract, §VI-1 (extensions in the cycle-accurate model and the RTL), §VI-4 (Vortex RTL ported to ASIC); METASAT arXiv 2502.21027 abstract + §II (VCU118, one compute unit, 4 warps, 4 threads), OSSMPIC 2025 workshop; e-GPU arXiv 2505.08421 abstract + §III-A ("The compute unit is based on the Vortex core"); Pu et al. arXiv 2505.03102 abstract; Han et al. arXiv 2109.00673 §1 (CUDA → NVVM → SPIR-V → POCL → RISC-V GPU), Table 2 (Vortex v0.2.2); VortexSynth arXiv 2610.12661 abstract + §3 (Vortex candidates run on SimX). Skybox (ASPLOS'23) still omitted: no readable primary source states its Vortex basis (par.nsf.gov 10518427 is the Vortex MICRO'21 paper; web.archive.org unreachable)
-  - Cites: gouk2024breaking, gouk2025cxlgpu, sarda2025decoupled, vortex, bonet2025metasat, machetti2025egpu, pu2025warplevel, han2021cuda, pu2026vortexsynth
-  - Links: ← bg-vortex-stack; → sec:related (tensor-core work on Vortex: Virgo, CoopWarp, Ten-Four, RoadBlock moved there)
+  - Numbers: —
+  - Cites: —
+  - Links: ← bg-vortex-stack; → bg-platform-base, bg-platform-rtl, bg-platform-dse
+- **[bg-platform-base]** "Base for new hardware."
+  - Message: Prior work embeds new hardware units in Vortex: Gouk et al.'s CXL controller reaches DRAM and SSD endpoints over CXL, and Sarda et al.'s loop controller and streaming lanes remove the branch and address instructions of regular loops.
+  - Floats: —
+  - Numbers: 10× fewer dynamic instructions on average ← Sarda et al. arXiv 2512.00032 abstract + §VI-2
+  - Cites: gouk2024breaking, gouk2025cxlgpu, sarda2025decoupled
+  - Links: —
+- **[bg-platform-rtl]** "RTL to synthesize."
+  - Message: Vortex's RTL is synthesized on its own (32 cores on a Stratix 10), beside a NOEL-V multicore in METASAT on a VCU118, and in e-GPU's 16 nm compute units.
+  - Floats: —
+  - Numbers: 32 cores on Stratix 10 ← vortex (MICRO'21 abstract); 16 nm ← e-GPU arXiv 2505.08421 abstract
+  - Cites: vortex, bonet2025metasat, machetti2025egpu
+  - Links: —
+- **[bg-platform-dse]** "Design-space exploration."
+  - Message: Vortex serves design-space exploration (Pu et al. hardware vs software warp-level features, Han et al. CUDA through SPIR-V and OpenCL, VortexSynth benchmarks on SimX); tensor-core work on Vortex is left to Section IV (closing pointer, last sentence).
+  - Floats: —
+  - Numbers: —
+  - Sources (all three run-in paragraphs): Gouk et al.: HotStorage'24 abstract (CXL root ports, controller at RTL level) + CXL-GPU (arXiv 2506.15601v1 = IEEE Micro 45(6)) "our controller's RTL design was embedded" in Vortex; Sarda et al. arXiv 2512.00032 abstract, §VI-1 (extensions in the cycle-accurate model and the RTL), §VI-4 (Vortex RTL ported to ASIC); METASAT arXiv 2502.21027 abstract + §II (VCU118, one compute unit, 4 warps, 4 threads), OSSMPIC 2025 workshop; e-GPU arXiv 2505.08421 abstract + §III-A ("The compute unit is based on the Vortex core"); Pu et al. arXiv 2505.03102 abstract; Han et al. arXiv 2109.00673 §1 (CUDA → NVVM → SPIR-V → POCL → RISC-V GPU), Table 2 (Vortex v0.2.2); VortexSynth arXiv 2610.12661 abstract + §3 (Vortex candidates run on SimX). Skybox (ASPLOS'23) still omitted: no readable primary source states its Vortex basis (par.nsf.gov 10518427 is the Vortex MICRO'21 paper; web.archive.org unreachable)
+  - Cites: pu2025warplevel, han2021cuda, pu2026vortexsynth
+  - Links: → sec:related (tensor-core work on Vortex: Virgo, CoopWarp, Ten-Four, RoadBlock moved there)
 - **[bg-nv-frame]** (II-C "Vortex and NVIDIA GPUs", `sec:bg_nvidia`; opener, no head)
   - Message: Vortex adopts the SIMT programming model of NVIDIA GPUs but not the machine beneath it, which differs in ISA, registers per thread and configurability.
   - Floats: —
@@ -141,7 +162,7 @@ Rule (user, 2026-11-23): one point = one paragraph = one message and its own dat
 Selection rule: only inefficiencies a SIMT design cannot tune away are points; the tunable limits form the baseline.
 
 - **[mot-setting]** (opener, no head)
-  - Message: Even the best of 89 FP32 SIMT kernels reaches a small share of SIMT-only Vortex's lane peak, so the section first tunes the core and then measures four inefficiencies tuning leaves; it defines the thread tile (each thread computes an r×c block of C, so a larger tile reuses each loaded element in more MACs).
+  - Message: Even the best of 89 FP32 SIMT kernels reaches a small share of SIMT-only Vortex's lane peak, so the section first tunes the core and then measures four inefficiencies tuning leaves; it defines GEMV at first use (the general matrix-vector multiplication of LLM decode, which generates one token at a time) and the thread tile (each thread computes an r×c block of C, so a larger tile reuses each loaded element in more MACs).
   - Floats: —
   - Numbers: 8 threads, 4 warps, IW 1, peak 16 FLOP/cycle [S]; 89 FP32 variants (45 scalar + 44 wide) ← B3 §2.1, §3.3, T7; 37 % (37.35, 5.98 FLOP/cycle, `rt-t4x4-b8x1-k8-gl-wa1-wb2`, 128×128×512) ← T5 Reference row, wide column
   - Cites: —
@@ -309,8 +330,8 @@ roadmap now ends at sec:design_sparse; the overview no longer points to a progra
   - Cites: —
   - Links: → design-wg-*, design-sp-*
 - **[design-wg-warpgroup]** (V-E "Warp-group Tensor Core", `sec:design_wgmma`) "Warpgroup and tensor blocks."
-  - Message: WGMMA lets the warps of a warpgroup compute one matrix product, each warp on its own tensor block; all warps read the same B, so the warpgroup extends M only.
-  - Floats: Fig. fig:wgmma_operation (first cite)
+  - Message: WGMMA lets the warps of a warpgroup compute one matrix product, each warp on its own tensor block; all warps read the same B, so the warpgroup extends the tile in M only, to 2·IW·tcM rows.
+  - Floats: Fig. fig:wgmma_operation (first cite; float restored 2026-12-12 with a minimal caption, source right after the V-E heading)
   - Numbers: NT 32, IW 4: four 8×4 blocks, 64-row tile
   - Cites: —
   - Links: ← design-iw-blocks
@@ -531,9 +552,9 @@ threads → eval-nt-area, issue width → eval-iw-area, extensions → eval-ext-
 ## Float map (Sections V–VII), build of the Table II re-layout (12 PDF pages, no cover; PDF page = paper page)
 | float | label | source | first-citing id | lands |
 |---|---|---|---|---|
-| Fig. 5 | fig:wgmma_operation | 3_methodology.tex | design-wg-warpgroup | p. 7 L |
+| Fig. 5, one-column `figure` `[t]`, `fig/wgmma_operation.pdf`, minimal caption (restored 2026-12-12; was commented out in `83ff060`) | fig:wgmma_operation | 3_methodology.tex, right after the V-E heading | design-wg-warpgroup | p. 6 L, under the Fig. 4 figure* (V-E starts at the foot of p. 5 R and continues in p. 6 R), 2026-12-12 build, 11 PDF pages |
 | Table II | tab:config | 3_5_experimental_methodology.tex | meth-config | p. 8 L, mid-column under VI-A (`[h]`) |
-| Fig. 6, heatmaps (a)(b) | fig:threads_sweep, fig:iw_sweep | 4_eval.tex | eval-nt-speedup | p. 8 R top (beside Table II, p. 8 L) |
+| Fig. 6, heatmaps (a)(b) | fig:threads_sweep, fig:iw_sweep | 4_eval.tex, source right after the VII-A1 heading (moved 2026-12-12 so it is met in the column where VII starts) | eval-nt-speedup | p. 8 L top (2026-12-12 build); Fig. 7 p. 8 R top, Table II p. 7 R (`[h]`) |
 | Fig. 7, (a) wg_nt + (b) sparse heatmap, `fig/wg_nt_sparse.pdf` (script `fig/src/wg_nt_sparse.py`) | fig:wg_nt_sparse | 4_eval.tex, source after eval-nt-area (before the A.2 heading) | eval-nt-block ((b): eval-sparse-sym) | p. 9 L top |
 | Fig. 8, (a) threads + (b) issue width vs TCU area, `fig/asic_area_speedup.pdf` (script `fig/src/asic_area_speedup.py`) | fig:asic_area | 4_eval.tex, source after eval-sparse-sym (placed late, `[t]`) | eval-nt-area ((b): eval-iw-area) | p. 9 R top |
 | Fig. 9 | fig:roofline | 4_eval.tex | eval-roofline | p. 9 R, under Fig. 8 (shared column) |
@@ -545,7 +566,7 @@ threads → eval-nt-area, issue width → eval-iw-area, extensions → eval-ext-
 
 ## VIII. Conclusion  (hpca2027-latex-template/5_conclusion.tex)
 - **[concl]** (one paragraph)
-  - Message: FourShadow gives Vortex a complete, reconfigurable tensor core; its key is that threads per warp, issue width and accumulators are build parameters changed alone in RTL and simulation; the paper traces Vortex's GEMM inefficiency to one MAC per lane per instruction, adds WMMA and WGMMA with 2:4 sparsity, and finds the widest tensor core is not the best; warp-group MMA speeds up Llama-3.2-1B prefill 10.18× on an FPGA; because FourShadow is open, other tensor-core features can be measured the same way.
+  - Message: FourShadow gives Vortex a complete, reconfigurable tensor core; its key is that threads per warp, issue width and accumulators are build parameters changed alone in RTL and simulation; the paper traces Vortex's GEMM inefficiency to one MAC per lane per instruction, adds WMMA and WGMMA with 2:4 sparsity, and finds the widest tensor core is not the best; WGMMA speeds up Llama-3.2-1B prefill 10.18× on an FPGA; because FourShadow is open, other tensor-core features can be measured the same way.
   - Floats: —
   - Numbers: 10.18× ← eval-fpga-e2e
   - Cites: —
