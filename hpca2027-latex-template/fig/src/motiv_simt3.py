@@ -1,11 +1,13 @@
-"""Fig. motiv_simt, three-panel version (Section III, Motivation): SIMT-only Vortex, tensor core off, 8 threads per warp.
+"""Fig. motiv_simt (Section III, Motivation), one column, two panels side by side: SIMT-only Vortex, tensor core off,
+8 threads per warp.
 
 (a) GEMM 128x128x512 share of the 16 FLOP/cycle lane peak as SIMT limits are removed one at a time (best kernel of
-    each link), with the limit that binds after each step and the ideal-SIMT cap (IPC 1) as a dashed line.
+    each link), with the ideal-SIMT cap (IPC 1) as a dashed line. The limit that binds after each step is not drawn;
+    the text (mot-tuned-baseline) states it, and the asserts below keep its numbers.
 (b) Work per instruction: share of warp instructions by role (100 % stacked) against the thread tile, fastest kernel per
-    tile on the tuned core (same x-axis and kernels as (c)), FMA share printed in each bar.
-(c) Register-file reads: operand words loaded into registers per MAC and GPR lane-reads per MAC against the thread tile,
-    with the FMA floor of three reads per MAC.
+    tile on the tuned core, FMA share printed in each bar, legend on top.
+Words loaded and register reads per MAC per thread tile are not drawn: the text prints them (mot-load-granularity,
+mot-register-reads), and the asserts below keep them.
 
 All values are hard-coded from Part 4's evidence files (read-only, part4-owner), all [M] unless marked:
   B3  = 00_doc/vortex-wgdxa2k/results/MOTIV_B3.md (2.2 chain, 3.1 per tile)
@@ -85,8 +87,8 @@ assert [round(v) for v in FMA_PCT] == [21, 42, 71, 45, 36]
 assert FMA_PCT.index(max(FMA_PCT)) == 2 and round(100 - max(FMA_PCT)) == 29
 assert round(SHARES["4x4"][1], 1) == 5.7 and round(2 * SHARES["4x4"][1] / PEAK * 100) == 71
 
-# ---- (c) register-file reads against the thread tile (direct-load kernels, best CTA per tile) --------------
-# T8 tuned-core rows, same kernels as (b); JSON fig1[...].ideal_words_per_mac (= (r+c)/(r*c) [S]; measured global words
+# ---- register-file reads and words loaded against the thread tile (direct-load kernels, best CTA per tile) --------------
+# Not drawn; the text prints these values. T8 tuned-core rows, same kernels as (b); JSON fig1[...].ideal_words_per_mac (= (r+c)/(r*c) [S]; measured global words
 # per MAC within 0.5 %) and .gpr_lane_reads_per_mac (acctb3 instrumented SimX). FMA floor 3 [S; measured 3.007, acct].
 WORDS = [2.0, 1.0, 0.5, 0.375, 0.25]
 GPR_READS = [7.9649, 4.6924, 3.4871, 4.7615, 5.6023]
@@ -96,6 +98,14 @@ for key, w in zip(TILE_KEYS, WORDS):
     assert abs((r + c) / (r * c) - w) < 1e-9
 assert min(GPR_READS) > FMA_FLOOR and GPR_READS.index(min(GPR_READS)) == 2
 assert round(min(GPR_READS), 1) == 3.5
+# Text claims (mot-register-reads): reads per MAC fall from 8.0 at 1x1 to 3.5 at 4x4 and rise to 5.6 at 8x8, floor 3;
+# (mot-load-granularity): r+c words for every rc MACs, 2 at 1x1 to 0.25 at 8x8.
+assert round(GPR_READS[0], 1) == 8.0 and round(GPR_READS[-1], 1) == 5.6 and GPR_READS[-1] > GPR_READS[2]
+assert WORDS[0] == 2 and WORDS[-1] == 0.25
+# Text claim (mot-tuned-baseline): the tuned core issues an instruction in 85.6 % of the issue-slot cycles, printed 86;
+# FPU-credit waits 28 % at the reference, bank waits 36 % at 16 warps and 4 % (3.6) on the tuned core (JSON acct).
+ISSUED_TUNED = 85.6
+assert round(ISSUED_TUNED) == 86
 
 # ---- optional cross-check against the evidence JSON --------------------------------------------------------
 if EVIDENCE.exists():
@@ -110,7 +120,7 @@ if EVIDENCE.exists():
     assert round(ev["chain"][-1]["wide"]["ideal_cap_pct"], 1) == round(IDEAL, 1)
     bind = [e["binding_wide"][0] for e in ev["chain"]]
     assert [b["category"] for b in bind[:3]] == ["credit_fpu", "opc_full", "opc_full"]
-    assert [round(b["pct"], 1) for b in bind[:3]] == [28.2, 36.4, 21.8] and round(bind[3]["issued_pct"], 1) == 85.6
+    assert [round(b["pct"], 1) for b in bind[:3]] == [28.2, 36.4, 21.8] and round(bind[3]["issued_pct"], 1) == ISSUED_TUNED
     for key, w, g in zip(TILE_KEYS, WORDS, GPR_READS):
         e = ev["fig1"][f"nt8-w16-iw1-gpr16-wide|t{key}|{KIND[key]}"]
         sh, mpi = SHARES[key]
@@ -121,67 +131,63 @@ if EVIDENCE.exists():
     print("cross-checked against", EVIDENCE)
 
 # ---- style (LazyDP system: luminance ramp, four spines, hatches when the ramp runs out) --------------------
+# One column (\columnwidth = 252 pt = 3.5 in), placed at its natural size, so the type sizes below are the printed sizes.
+# DejaVu Sans at 7 pt has an x-height (3.8 pt) above that of the 8 pt Times caption (3.6 pt).
 GRAY1, GRAY2, GRAY3 = "#E8E8E8", "#BFBFBF", "#808080"
+FS = 7.0
 plt.rcParams.update({
-    "font.size": 7,
+    "font.size": FS,
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
     "axes.linewidth": 0.8,
     "hatch.linewidth": 0.5,
 })
-FS_SMALL = 6.5
 
-W, H = 7.14, 1.36  # \textwidth = 516 pt
+W, H = 3.5, 1.38  # \columnwidth = 252 pt
 fig = plt.figure(figsize=(W, H))
-BOT, TOP = 0.255, 0.95
-ax_a = fig.add_axes([0.135, BOT, 0.172, TOP - BOT])
-ax_b = fig.add_axes([0.468, BOT, 0.150, TOP - BOT])
-ax_c = fig.add_axes([0.808, BOT, 0.184, TOP - BOT])
+BOT = 0.225
+ax_a = fig.add_axes([0.172, BOT, 0.258, 0.955 - BOT])
+ax_b = fig.add_axes([0.584, BOT, 0.408, 0.725 - BOT])
 
 
 def panel_letter(letter, x):
-    fig.text(x, 0.99, f"({letter})", fontsize=7.5, fontweight="bold", va="top", ha="left")
+    fig.text(x, 0.995, f"({letter})", fontsize=FS + 0.5, fontweight="bold", va="top", ha="left")
 
 
 def frame(ax, grid_axis):
-    ax.tick_params(length=2, pad=1.5)
+    ax.tick_params(length=2, pad=1.5, labelsize=FS)
     ax.grid(axis=grid_axis, ls=":", lw=0.5, color=GRAY3, zorder=0)
     ax.set_axisbelow(True)
 
 
-# (a) horizontal bars, top to bottom in chain order
+# (a) horizontal bars, top to bottom in chain order; short link names, value inside the bar end
+LABELS_A = ["Reference", "16 warps", "+8 banks", "+16 banks"]
 n = len(CHAIN)
 ys = list(range(n))[::-1]
 for y, (label, _, pct, _) in zip(ys, CHAIN):
     face = GRAY3 if label.startswith("+ 16") else GRAY2
-    ax_a.barh(y, pct, height=0.62, color=face, edgecolor="black", linewidth=0.5, zorder=2)
+    ax_a.barh(y, pct, height=0.64, color=face, edgecolor="black", linewidth=0.5, zorder=2)
     # value inside the bar end, so the dashed ideal line never crosses it
-    ax_a.text(pct - 0.8, y, f"{pct:.1f}", va="center", ha="right", fontsize=FS_SMALL, zorder=3)
+    ax_a.text(pct - 1.0, y, f"{pct:.1f}", va="center", ha="right", fontsize=FS, zorder=3)
 ax_a.axvline(IDEAL, color="black", ls="--", lw=0.8, zorder=1)
-ax_a.text(IDEAL - 0.8, ys[0] - 0.3, f"ideal\nSIMT\n{IDEAL:.0f}", va="center", ha="right", fontsize=FS_SMALL,
-          linespacing=0.9)
+# ideal-SIMT label right of the shortest bar, left of the dashed line (hangs into the second row, past its 45.0 bar end)
+ax_a.text(IDEAL - 1.5, ys[0] - 0.2, f"ideal\nSIMT\n{IDEAL:.0f}", va="center", ha="right", fontsize=FS, linespacing=0.95)
 ax_a.set_yticks(ys)
-ax_a.set_yticklabels([c[0] for c in CHAIN], fontsize=FS_SMALL)
+ax_a.set_yticklabels(LABELS_A)
 ax_a.set_ylim(-0.55, n - 0.45)
 ax_a.set_xlim(0, 80)
 ax_a.set_xticks([0, 20, 40, 60, 80])
 ax_a.set_xlabel("% of lane peak", labelpad=1)
 frame(ax_a, "x")
-ax_r = ax_a.twinx()
-ax_r.set_ylim(ax_a.get_ylim())
-ax_r.set_yticks(ys)
-ax_r.set_yticklabels([c[3] for c in CHAIN], fontsize=FS_SMALL)
-ax_r.tick_params(length=2, pad=1.5)
-ax_r.set_ylabel("binding limit", labelpad=2, fontsize=FS_SMALL)
-panel_letter("a", 0.002)
+panel_letter("a", 0.0)
 
 # (b) 100 % stacked bars: share of warp instructions by role per thread tile; FMA share printed in the FMA segment
-STYLE = {  # role: (face, hatch); FMA darkest, then the ramp, a hatch where the ramp runs out
-    "FMA": ("black", None),
-    "global load": (GRAY3, None),
-    "integer/address": (GRAY2, None),
-    "spill/fill": ("white", "xxxx"),
-    "control/other": (GRAY1, None),
+STYLE = {  # role: (face, hatch, legend label); FMA darkest, then the ramp, a hatch where the ramp runs out
+    "FMA": ("black", None, "FMA"),
+    "global load": (GRAY3, None, "load"),
+    "integer/address": (GRAY2, None, "address"),
+    "spill/fill": ("white", "xxxx", "spill/fill"),
+    "control/other": (GRAY1, None, "control"),
 }
 xb = list(range(len(TILES)))
 for x, key in zip(xb, TILE_KEYS):
@@ -189,49 +195,44 @@ for x, key in zip(xb, TILE_KEYS):
     for role, v in zip(ROLES, SHARES[key][0]):
         if v == 0:
             continue
-        face, hatch = STYLE[role]
-        ax_b.bar(x, v, 0.68, bottom=bottom, color=face, hatch=hatch, edgecolor="black", linewidth=0.5, zorder=2)
+        face, hatch, _ = STYLE[role]
+        ax_b.bar(x, v, 0.7, bottom=bottom, color=face, hatch=hatch, edgecolor="black", linewidth=0.5, zorder=2)
         bottom += v
     fma = SHARES[key][0][0]
-    ax_b.text(x, fma / 2, f"{fma:.0f}", ha="center", va="center", fontsize=FS_SMALL, color="white", zorder=3)
+    ax_b.text(x, fma / 2, f"{fma:.0f}", ha="center", va="center", fontsize=FS, color="white", zorder=3)
 ax_b.set_xticks(xb)
-ax_b.set_xticklabels(TILES, fontsize=FS_SMALL)
+ax_b.set_xticklabels(TILES)
 ax_b.set_xlim(-0.5, len(TILES) - 0.5)
 ax_b.set_ylim(0, 100)
-ax_b.set_yticks([0, 25, 50, 75, 100])
+ax_b.set_yticks([0, 50, 100])
 ax_b.set_xlabel("thread tile", labelpad=1)
-ax_b.set_ylabel("% of warp\ninstructions", labelpad=1, linespacing=0.9)
+ax_b.set_ylabel("% of instr.", labelpad=1)
 frame(ax_b, "y")
-handles = [Patch(facecolor=STYLE[r][0], hatch=STYLE[r][1], edgecolor="black", lw=0.5, label=r) for r in ROLES][::-1]
-ax_b.legend(handles=handles, loc="center left", bbox_to_anchor=(1.03, 0.5), frameon=False, fontsize=FS_SMALL,
-            handlelength=1.3, handleheight=0.9, handletextpad=0.4, labelspacing=0.3, borderaxespad=0.0)
-panel_letter("b", 0.392)
-
-# (c) words loaded and GPR reads per MAC against the thread tile, log2 y
-xt = list(range(len(TILES)))
-ax_c.plot(xt, GPR_READS, color="black", marker="o", ms=3.2, lw=1.0, zorder=3)
-ax_c.plot(xt, WORDS, color=GRAY3, marker="s", ms=3.0, lw=1.0, mfc="white", mec=GRAY3, zorder=3)
-ax_c.axhline(FMA_FLOOR, color="black", ls="--", lw=0.8, zorder=2)
-ax_c.text(4.2, FMA_FLOOR * 0.9, "FMA: 3 reads/MAC", ha="right", va="top", fontsize=FS_SMALL - 0.5)
-for x, g in zip(xt, GPR_READS):
-    ax_c.text(x, g * 1.17, f"{g:.1f}", ha="center", va="bottom", fontsize=FS_SMALL - 0.5)
-for x, w in ((0, WORDS[0]), (4, WORDS[4])):
-    ax_c.text(x + (0.18 if x == 0 else -0.18), w * 0.82, f"{w:g}", ha="left" if x == 0 else "right", va="top",
-              fontsize=FS_SMALL - 0.5, color="black")
-ax_c.text(2.15, 0.62, "words loaded", ha="left", va="bottom", fontsize=FS_SMALL - 0.5, color="black")
-ax_c.text(2.0, 10.8, "register reads", ha="center", va="center", fontsize=FS_SMALL - 0.5)
-ax_c.set_yscale("log", base=2)
-ax_c.set_ylim(0.125, 16)
-ax_c.set_yticks([0.25, 1, 4, 16])
-ax_c.set_yticklabels(["0.25", "1", "4", "16"])
-ax_c.minorticks_off()
-ax_c.set_xticks(xt)
-ax_c.set_xticklabels(TILES, fontsize=FS_SMALL)
-ax_c.set_xlim(-0.35, len(TILES) - 0.65)
-ax_c.set_xlabel("thread tile", labelpad=1)
-ax_c.set_ylabel("per MAC", labelpad=1)
-frame(ax_c, "y")
-panel_letter("c", 0.752)
+# legend on top, two rows of three, read row by row in stacking order (bottom segment first)
+order = ["FMA", "spill/fill", "global load", "control/other", "integer/address"]  # column-major fill of ncol=3
+handles = [Patch(facecolor=STYLE[r][0], hatch=STYLE[r][1], edgecolor="black", lw=0.5, label=STYLE[r][2]) for r in order]
+leg = ax_b.legend(handles=handles, loc="lower right", bbox_to_anchor=(1.0, 1.04), ncol=3, frameon=False, fontsize=FS,
+                  handlelength=0.9, handleheight=0.8, handletextpad=0.3, columnspacing=0.5, labelspacing=0.2,
+                  borderaxespad=0.0, borderpad=0.0)
+panel_letter("b", 0.456)
 
 fig.savefig(OUT)
+# legibility and fit checks on the drawn figure: every text inside the canvas, no two texts overlapping
+fig.canvas.draw()
+r = fig.canvas.get_renderer()
+fb = fig.bbox
+boxes = []
+for t in fig.findobj(matplotlib.text.Text):
+    if not t.get_visible() or not t.get_text().strip():
+        continue
+    assert t.get_fontsize() >= FS, (t.get_text(), t.get_fontsize())
+    bb = t.get_window_extent(r)
+    assert bb.x0 >= fb.x0 - 0.5 and bb.x1 <= fb.x1 + 0.5 and bb.y0 >= fb.y0 - 0.5 and bb.y1 <= fb.y1 + 0.5, t.get_text()
+    boxes.append((t.get_text(), bb))
+for i, (ta, ba) in enumerate(boxes):
+    for tb, bb in boxes[i + 1:]:
+        assert not ba.overlaps(bb), (ta, tb)
+lb = leg.get_window_extent(r)
+assert lb.x0 >= fb.x0 and lb.x1 <= fb.x1 + 0.5 and lb.y1 <= fb.y1 + 0.5, lb
+print("legend width %.1f pt, x0 %.1f pt" % (lb.width * 72 / fig.dpi, lb.x0 * 72 / fig.dpi))
 print(f"wrote {OUT}")

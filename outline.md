@@ -1,5 +1,5 @@
 # FourShadow (ISPASS 2027): outline
-Synced with: the commit that applies the co-worker's proofreading comments #1–#6 (WMMA/WGMMA defined at first use, II-B split, GEMV and DXA defined, Fig. 5 restored; ISPASS, 2026-12-12); captured: every section
+Synced with: the commit that makes Fig. 1 one column and moves its panel (c) into the prose (ISPASS, 2026-12-14); captured: every section
 (abstract, I–VIII; Section V captured in the V-G removal commit, before its structural change).
 Check: `main.tex` inputs files relative to the repo root, so run the check on a copy of `main.tex` placed at the repo root
 (e.g. in a scratch copy of the repo): `python3 <skill-dir>/scripts/check_outline.py outline.md main_check.tex`.
@@ -168,27 +168,27 @@ Selection rule: only inefficiencies a SIMT design cannot tune away are points; t
   - Cites: —
   - Links: → mot-tuned-baseline, mot-work-per-instr, mot-load-granularity, mot-register-reads, mot-gemv-bytes
 - **[mot-tuned-baseline]** "Tuned baseline."
-  - Message: Two limits of the reference core (dispatch credits, register banks) are microarchitectural; 16 warps and then 8 and 16 register banks remove them and lift the GEMM from 37 % to 61 % of the peak, below an ideal-SIMT cap of 71 % (explained by mot-work-per-instr).
+  - Message: Two limits of the reference core (dispatch credits, register banks) are microarchitectural; 16 warps and then 8 and 16 register banks remove them and lift the GEMM from 37 % to 61 % of the peak, where issue binds (an instruction issued in 86 % of the issue cycles), below an ideal-SIMT cap of 71 % (explained by mot-work-per-instr). The binding limit of each link is stated here only (Fig. 1(a) no longer labels it, 2026-12-14).
   - Floats: Fig. fig:motiv_simt(a) (first cite)
-  - Numbers: credits 4 per unit at 4 warps, FPU 8 at 16 warps [S] `VX_config.toml:159-165` (max(DQ, min(8, (NW // IW) & −8)), DQ 4); FPU dispatch-credit waits 28 % (28.2) of issue-slot cycles at the reference; bank-conflict waits 36 % (36.4) at 16 warps, 4 % (3.6) on the tuned core ← T4/T5 binding (JSON chain.binding_wide, acct; kernel `rt-t4x4-b8x1-k16-gl-wa1-wb4`); chain 37.4 → 45.0 → 55.0 → 60.5 % (61) ← T5 wide column, B3 §2.2; 71 % [D] = 2·5.662/16 (70.8) ← T5; tuned core NW 16, 16 GPR banks, defaults otherwise
+  - Numbers: credits 4 per unit at 4 warps, FPU 8 at 16 warps [S] `VX_config.toml:159-165` (max(DQ, min(8, (NW // IW) & −8)), DQ 4); FPU dispatch-credit waits 28 % (28.2) of issue-slot cycles at the reference; bank-conflict waits 36 % (36.4) at 16 warps, 4 % (3.6) on the tuned core ← T4/T5 binding (JSON chain.binding_wide, acct; kernel `rt-t4x4-b8x1-k16-gl-wa1-wb4`); chain 37.4 → 45.0 → 55.0 → 60.5 % (61) ← T5 wide column, B3 §2.2; tuned core issued 86 % (85.6) of issue-slot cycles ← JSON chain[3].binding_wide issued_pct (T4 accounting); 71 % [D] = 2·5.662/16 (70.8) ← T5; tuned core NW 16, 16 GPR banks, defaults otherwise
   - Cites: —
   - Links: ← mot-setting; → mot-work-per-instr (why 71 %); TODO(main): evaluation SIMT baseline differs (sec:eval_threads)
 - **[mot-work-per-instr]** "Work per instruction."
-  - Message: Only FMAs perform MACs (at most 8 per warp instruction), and 29 % of the fastest kernel's instructions perform no MAC, so it averages 5.7 of 8 MACs per warp instruction and even one instruction per cycle reaches only 71 % of the peak; no thread tile raises the FMA share.
+  - Message: Only FMAs perform MACs (at most 8 per warp instruction), and 29 % of the fastest kernel's instructions perform no MAC, so it averages 5.7 of 8 MACs per warp instruction, which sets the 71 % cap of mot-tuned-baseline (pointed back to, not restated); no thread tile raises the FMA share.
   - Floats: Fig. fig:motiv_simt(b) (first cite): share of warp instructions by role per thread tile
   - Numbers: 8 MACs per FMA warp instruction [S] (NT 8); non-MAC share 29 % [D] = 100 − FMA share 70.8 (4×4 `rt-t4x4-b8x1-k16-gl-wa1-wb4`, the highest of the five tiles: 21.2 / 41.6 / 70.8 / 44.8 / 35.9 %) ← T8 tuned rows, B3 §3.1; 5.7 MACs per warp instruction (5.662) ← T8; 71 % of peak = 2·5.662/16 ← mot-tuned-baseline
   - Cites: —
   - Links: ← mot-tuned-baseline; → mot-common-cause (sec:eval_threads, sec:eval_iw)
 - **[mot-load-granularity]** "Load granularity."
   - Message: A load fills each lane's registers with that lane's own elements: a larger tile loads fewer words per MAC, but a warp-shared value is loaded into every lane, and a narrow element costs the same load plus a conversion; shared-memory staging does not remove the loads.
-  - Floats: Fig. fig:motiv_simt(c), lower series (words loaded per MAC)
-  - Numbers: words loaded per MAC 2 → 0.25 (tile 1×1 → 8×8) [S, measured global words within 0.5 %] ← T8, B3 §3.1; FP16 `flh` + `fcvt.s.h`, INT8 byte load + integer arithmetic [S] (plan §3.0); no speeds or bytes of narrow formats (mot-gemv-bytes owns them)
+  - Floats: — (the words-loaded panel was removed 2026-12-14; the prose carries it: r+c words for every rc MACs, both ends printed)
+  - Numbers: words loaded per MAC (r+c)/(rc), 2 → 0.25 (tile 1×1 → 8×8) [S, measured global words within 0.5 %] ← T8, B3 §3.1; FP16 `flh` + `fcvt.s.h`, INT8 byte load + integer arithmetic [S] (plan §3.0); no speeds or bytes of narrow formats (mot-gemv-bytes owns them)
   - Cites: —
   - Links: → mot-gemv-bytes (per-element mechanism); the evaluation link (loads) was dropped with sec:eval_delay_a (`% TODO(main)` at mot-common-cause)
 - **[mot-register-reads]** "Register-file reads."
-  - Message: Once loaded, an operand is read from the register file at every MAC that uses it: never fewer than three reads per MAC at any thread tile, with the minimum at a mid-size tile between address arithmetic (small tiles) and spills (large tiles).
-  - Floats: Fig. fig:motiv_simt(c), upper series (register reads per MAC)
-  - Numbers: 3 reads per FMA [S, measured 3.007]; minimum 3.5 GPR lane-reads per MAC at 4×4 (3.487) ← T8, B3 §3.1 (curve 7.96 / 4.69 / 3.49 / 4.76 / 5.60); no words-loaded numbers (mot-load-granularity owns them)
+  - Message: Once loaded, an operand is read from the register file at every MAC that uses it: never fewer than three reads per MAC at any thread tile; the reads fall from 8.0 at 1×1 to a minimum of 3.5 at 4×4 and rise to 5.6 at 8×8, between address arithmetic (small tiles) and spills (large tiles).
+  - Floats: — (the register-reads panel was removed 2026-12-14; the prose prints the series endpoints and minimum)
+  - Numbers: 3 reads per FMA [S, measured 3.007]; GPR lane-reads per MAC 8.0 at 1×1 (7.96), minimum 3.5 at 4×4 (3.487), 5.6 at 8×8 (5.60) ← T8, B3 §3.1 (curve 7.96 / 4.69 / 3.49 / 4.76 / 5.60; 2×2 and 8×4 not printed); no words-loaded numbers (mot-load-granularity owns them)
   - Cites: —
   - Links: ← mot-load-granularity; → mot-common-cause (sec:eval_nrc)
 - **[mot-gemv-bytes]** "Narrow weights in decode GEMV."
@@ -541,12 +541,12 @@ threads → eval-nt-area, issue width → eval-iw-area, extensions → eval-ext-
 ## Float map (Section III)
 | float | label | source | first-citing id | lands |
 |---|---|---|---|---|
-| Fig. 1, figure*, (a)(b)(c) in one row, `fig/motiv_simt3.pdf` (script `fig/src/motiv_simt3.py`) | fig:motiv_simt | 2_3_motivation.tex | mot-tuned-baseline ((b) mot-work-per-instr, (c) mot-load-granularity, then mot-register-reads) | PDF p. 3 top, both columns (user, 2026-11-30): source placed early, before mot-setting, so it is met at the foot of p. 2 right where Section III starts |
+| Fig. 1, one-column `figure` `[t]`, (a)(b) side by side, legend of (b) on top, `fig/motiv_simt3.pdf` (script `fig/src/motiv_simt3.py`; 252 × 99 pt; panel (c) and the binding-limit labels of (a) removed, user via main 2026-12-14) | fig:motiv_simt | 2_3_motivation.tex, after mot-setting | mot-tuned-baseline ((b) mot-work-per-instr) | PDF p. 3 top of the left column; source met in p. 3 left. (Was a full-width figure* on p. 3 top, 2026-11-30 to 2026-12-14.) |
 
 ## Float map (Section IV)
 | float | label | source | first-citing id | lands |
 |---|---|---|---|---|
-| Table I, one-column `table`, placement `[t]` | tab:related_work_comparison | 2_5_related_work.tex (moved from 1_intro.tex) | rel-prior (the Introduction cites it first) | PDF p. 4 top of the left column (user, 2026-11-30), above the last lines of Section III and the IV heading; source at the end of the section, after rel-close, met in p. 4 left |
+| Table I, one-column `table`, placement `[t]` | tab:related_work_comparison | 2_5_related_work.tex (moved from 1_intro.tex) | rel-prior (the Introduction cites it first) | PDF p. 4 top of the left column (user, 2026-11-30); since 2026-12-14 Section III ends and the IV heading sits at the foot of p. 3 right, so Table I is above the continuation of Section IV; source at the end of the section, after rel-close, met in p. 4 left |
 | Fig. 2, one-column `figure`, placement `[t]` | fig:tiling_equations | 3_methodology.tex, after design-tcu-tile | design-tcu-tile | PDF p. 4 top of the right column (user, 2026-11-30); source met in p. 4 right |
 
 ## Float map (Sections V–VII), build of the Table II re-layout (12 PDF pages, no cover; PDF page = paper page)
