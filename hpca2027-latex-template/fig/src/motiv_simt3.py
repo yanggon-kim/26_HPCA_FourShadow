@@ -6,8 +6,8 @@
     the text (mot-tuned-baseline) states it, and the asserts below keep its numbers.
 (b) Work per instruction: share of warp instructions by role (100 % stacked) against the thread tile, fastest kernel per
     tile on the tuned core, FMA share printed in each bar, legend on top.
-Words loaded and register reads per MAC per thread tile are not drawn: the text prints them (mot-load-granularity,
-mot-register-reads), and the asserts below keep them.
+Words loaded and register reads per MAC per thread tile are not drawn: the text prints them (mot-register-budget),
+and the asserts below keep them.
 
 All values are hard-coded from Part 4's evidence files (read-only, part4-owner), all [M] unless marked:
   B3  = 00_doc/vortex-wgdxa2k/results/MOTIV_B3.md (2.2 chain, 3.1 per tile)
@@ -98,10 +98,17 @@ for key, w in zip(TILE_KEYS, WORDS):
     assert abs((r + c) / (r * c) - w) < 1e-9
 assert min(GPR_READS) > FMA_FLOOR and GPR_READS.index(min(GPR_READS)) == 2
 assert round(min(GPR_READS), 1) == 3.5
-# Text claims (mot-register-reads): reads per MAC fall from 8.0 at 1x1 to 3.5 at 4x4 and rise to 5.6 at 8x8, floor 3;
-# (mot-load-granularity): r+c words for every rc MACs, 2 at 1x1 to 0.25 at 8x8.
-assert round(GPR_READS[0], 1) == 8.0 and round(GPR_READS[-1], 1) == 5.6 and GPR_READS[-1] > GPR_READS[2]
-assert WORDS[0] == 2 and WORDS[-1] == 0.25
+# Text claims (mot-register-budget): r of A + c of B per K step for rc MACs, 2 words per MAC at 1x1 to 0.5 at 4x4 (0.25 at 8x8
+# not printed); reads per MAC fall from 8.0 at 1x1 to 3.5 at 4x4 and rise to 4.8 at 8x4 and 5.6 at 8x8, never reaching the floor 3.
+assert round(GPR_READS[0], 1) == 8.0 and round(GPR_READS[3], 1) == 4.8 and round(GPR_READS[-1], 1) == 5.6
+assert GPR_READS[-1] > GPR_READS[3] > GPR_READS[2]
+assert WORDS[0] == 2 and WORDS[2] == 0.5 and WORDS[-1] == 0.25
+# Text claims (mot-register-budget): the 32 accumulators of the 8x4 tile [D, r*c] fill the 32 FP registers (4x4: 16); at 8x4
+# (rt-t8x4-b8x1-k8-gl-wa1-wb4, the 8x4 bar of (b)) spills and fills take 37 % (36.78) of the warp instructions, and the words loaded
+# per MAC (all loads, stack fills included) are 0.79 (T8 0.786) against the ideal 0.375. JSON fig1[...].load_words_per_mac.
+LOAD_WORDS_ALL_8X4 = 0.7862
+assert 8 * 4 == 32 and 4 * 4 < 32
+assert round(SHARES["8x4"][0][3]) == 37 and round(LOAD_WORDS_ALL_8X4, 2) == 0.79 and WORDS[3] == 0.375
 # Text claim (mot-tuned-baseline): the tuned core issues an instruction in 85.6 % of the issue-slot cycles, printed 86;
 # FPU-credit waits 28 % at the reference, bank waits 36 % at 16 warps and 4 % (3.6) on the tuned core (JSON acct).
 ISSUED_TUNED = 85.6
@@ -128,6 +135,8 @@ if EVIDENCE.exists():
         assert e["shares"]["shared load/store"] == 0.0, key
         assert round(e["macs_per_warp_instr"], 4) == mpi, key
         assert e["ideal_words_per_mac"] == w and round(e["gpr_lane_reads_per_mac"], 4) == g, key
+    e84 = ev["fig1"]["nt8-w16-iw1-gpr16-wide|t8x4|wide"]
+    assert round(e84["load_words_per_mac"], 4) == LOAD_WORDS_ALL_8X4 and e84["global_load_words_per_mac"] < 0.376, e84["load_words_per_mac"]
     print("cross-checked against", EVIDENCE)
 
 # ---- style (LazyDP system: luminance ramp, four spines, hatches when the ramp runs out) --------------------

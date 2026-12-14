@@ -1,5 +1,6 @@
 # FourShadow (ISPASS 2027): outline
-Synced with: the commit that makes Fig. 1 one column and moves its panel (c) into the prose (ISPASS, 2026-12-14); captured: every section
+Synced with: the commit that merges the Motivation's load and register-read paragraphs into "Register budget" and states thread-level
+compute and the 32-register limit in the Introduction (ISPASS, 2026-12-14); captured: every section
 (abstract, I–VIII; Section V captured in the V-G removal commit, before its structural change).
 Check: `main.tex` inputs files relative to the repo root, so run the check on a copy of `main.tex` placed at the repo root
 (e.g. in a scratch copy of the repo): `python3 <skill-dir>/scripts/check_outline.py outline.md main_check.tex`.
@@ -35,11 +36,11 @@ own terms (open, configurable), never as a comparison with NVIDIA (the "independ
   - Cites: nvidia2017volta (p. 19 "GEMM operations are at the core of neural network training and inferencing"), jouppi2017… (abstract: matrix multiply unit is the heart of the TPU), amd2020cdna1, luo2025… (warpgroup of four warps), nvidia2020ampere, mishra2021…
   - Links: → intro-vortex
 - **[intro-vortex]**
-  - Message: Vortex is an open platform for studying GPU microarchitecture (full open stack, RTL + SimX, standard RISC-V, threads per warp / warps / issue width as build parameters, Section II) and is widely used in research, in the three ways of bg-platform (base for new hardware units, RTL to synthesize, design-space exploration; one short sentence, references only), but its SIMT core runs GEMM inefficiently: one MAC per lane per instruction, so 29 % of the fastest tuned GEMM kernel's instructions perform no MAC (Section III).
+  - Message: Vortex is an open platform for studying GPU microarchitecture (full open stack, RTL + SimX, standard RISC-V, threads per warp / warps / issue width as build parameters, Section II) and is widely used in research, in the three ways of bg-platform (base for new hardware units, RTL to synthesize, design-space exploration; one short sentence, references only), but its SIMT core runs GEMM inefficiently because it computes at the level of a thread: one MAC per lane per instruction, so 29 % of the fastest tuned GEMM kernel's instructions perform no MAC, and the 32 floating-point registers of a RISC-V thread, beyond a 4×4 block of the output, force spills and fills (Section III); a warp-level or warpgroup-level tensor core removes both limits (bridge to intro-prior). No symbols (r, c) in the Introduction.
   - Floats: —
-  - Numbers: 29 % ← mot-work-per-instr
+  - Numbers: 29 % ← mot-work-per-instr; 32 FP registers ← bg-nv-registers; 4×4 ← mot-register-budget
   - Cites: vortex; gouk2025cxlgpu, sarda2025decoupled, wang2025vorion, crouzet2024coordinating (base); gouk2024breaking, bonet2025metasat, machetti2025egpu, goldblatt2026hightide (RTL); sarda2023optimising, zerva2026scrooge, pu2026vortexsynth (design-space exploration). User 2026-11-30: works outside the Vortex group's H. Kim (pu2026vortexsynth kept by the user); vortex, pu2025warplevel and han2021cuda only in bg-platform; II-B is not lengthened, so the intro list is longer than bg-platform's; no Vortex tensor-core works (intro-prior)
-  - Links: → sec:background, bg-platform, sec:motivation, contribution 1
+  - Links: → sec:background, bg-platform, sec:motivation (mot-work-per-instr, mot-register-budget), contribution 1
 - **[intro-prior]**
   - Message: Prior tensor cores on Vortex neither start from the SIMT core's bottleneck nor are complete: none characterizes the SIMT-only core (Virgo motivates from NVIDIA GPUs, Ten-Four from arithmetic); Virgo and CoopWarp lack warp-group MMA and 2:4 sparsity; Virgo sits outside the core pipeline without a cycle-simulator model; CoopWarp is in the pipeline only in SimX (Section IV, Table I).
   - Floats: Table tab:related_work_comparison (pointer to Section IV)
@@ -59,7 +60,7 @@ own terms (open, configurable), never as a comparison with NVIDIA (the "independ
   - Cites: —
   - Links: → eval-nt-speedup, eval-nt-area, eval-iw-area, eval-sparse-sym, eval-nrc, eval-fpga-e2e
 - **[intro-contrib]** (contribution list)
-  - Message: Three contributions: (1) a workload analysis of SIMT GEMM on Vortex; (2) WMMA, WGMMA and 2:4 sparsity implemented in synthesizable RTL and SimX, run end to end on an FPGA and synthesized in ASAP7; (3) one-parameter sweeps and their three findings: 16 threads per warp give the highest tensor-core speedup (eval-nt-speedup, eval-nt-area), issue width 4 is the practical optimum in speedup and area (eval-iw-area), 2:4 sparsity speeds up asymmetric configurations while symmetric ones run slower than dense (eval-sparse-sym); no numbers (¶ intro-findings carries them).
+  - Message: Three contributions: (1) a workload analysis of SIMT GEMM on Vortex that traces its inefficiency to thread-level compute, one MAC per lane per instruction within the 32 registers of a RISC-V thread; (2) WMMA, WGMMA and 2:4 sparsity implemented in synthesizable RTL and SimX, run end to end on an FPGA and synthesized in ASAP7; (3) one-parameter sweeps and their three findings: 16 threads per warp give the highest tensor-core speedup (eval-nt-speedup, eval-nt-area), issue width 4 is the practical optimum in speedup and area (eval-iw-area), 2:4 sparsity speeds up asymmetric configurations while symmetric ones run slower than dense (eval-sparse-sym); no numbers (¶ intro-findings carries them).
   - Floats: —
   - Numbers: —
   - Cites: —
@@ -135,9 +136,9 @@ Turing/Ampere reverse engineering extended to Blackwell.
 - **[bg-nv-registers]** "Registers per thread."
   - Message: A RISC-V thread has a fixed 32 + 32 registers that Vortex builds for every warp, against up to 255 allocated from a shared per-SM file on NVIDIA, and on the same GEMM source this budget alone sets where register tiling stops.
   - Floats: —
-  - Numbers: 32 int + 32 FP [S, `VX_gpu_pkg.sv:52-65`, `VX_opc_unit.sv:49`]; 255 per thread, 64K per SM ← nvidia2026cudaguide Table 34; 16×8 tile = 128 accumulators, 255 regs, no spill [M, T1 sm_120]; Vortex 4×4: 29/29 int + 32/32 FP, 48/41 spill ld/st [M, T1/P4 §1] — text says the FP file runs out at 4×4 (2×2: 15 FP regs, integer spills 11/12 already; not printed) [M, T1]; NVIDIA maxrregcount 32 at 4×4: 160 B spill stores [M, T1]
+  - Numbers: 32 int + 32 FP [S, `VX_gpu_pkg.sv:52-65`, `VX_opc_unit.sv:49`]; 255 per thread, 64K per SM ← nvidia2026cudaguide Table 34; 16×8 tile = 128 accumulators, 255 regs, no spill [M, T1 sm_120]; Vortex 4×4: 29/29 int + 32/32 FP, 48/41 spill ld/st (FP 10/10) [M, T1/P4 §1]; 8×4: FP 157/160 spill ld/st [M, T1] — text says the FP file fills at 4×4 and the compiler spills beyond it (2×2: 15 FP regs, integer spills 11/12 already; not printed; "spills at 4×4" dropped 2026-12-14 because the fastest 4×4 kernel of Fig. 1(b) spills 0 %) [M, T1]; NVIDIA maxrregcount 32 at 4×4: 160 B spill stores, 8×4: 1004 B [M, T1]
   - Cites: nvidia2026cudaguide
-  - Links: → mot-setting (thread tile defined there; Background uses it with a forward pointer); mot-register-reads owns the spill-driven register reads (no datum repeated)
+  - Links: → mot-setting (thread tile defined there; Background uses it with a forward pointer); mot-register-budget owns the spills, the loaded words and the register reads of the measured kernels (no datum repeated)
 - **[bg-nv-config]** "Configurability."
   - Message: The warp shape and issue width of Vortex are build-time parameters, whereas every NVIDIA warp has 32 threads and each chip fixes its SM organization.
   - Floats: Table tab:config (pointer; NT 4–32, IW 1–8)
@@ -162,11 +163,11 @@ Rule (user, 2026-11-23): one point = one paragraph = one message and its own dat
 Selection rule: only inefficiencies a SIMT design cannot tune away are points; the tunable limits form the baseline.
 
 - **[mot-setting]** (opener, no head)
-  - Message: Even the best of 89 FP32 SIMT kernels reaches a small share of SIMT-only Vortex's lane peak, so the section first tunes the core and then measures four inefficiencies tuning leaves; it defines GEMV at first use (the general matrix-vector multiplication of LLM decode, which generates one token at a time) and the thread tile (each thread computes an r×c block of C, so a larger tile reuses each loaded element in more MACs).
+  - Message: Even the best of 89 FP32 SIMT kernels reaches a small share of SIMT-only Vortex's lane peak, so the section first tunes the core and then measures three inefficiencies tuning leaves (work per instruction, register budget, narrow weights in decode GEMV); it defines GEMV at first use (the general matrix-vector multiplication of LLM decode, which generates one token at a time) and the thread tile (each thread computes a block of r rows and c columns of the output, so a larger tile reuses each loaded element in more MACs); r and c are defined here, and the Motivation never uses c for the accumulator.
   - Floats: —
   - Numbers: 8 threads, 4 warps, IW 1, peak 16 FLOP/cycle [S]; 89 FP32 variants (45 scalar + 44 wide) ← B3 §2.1, §3.3, T7; 37 % (37.35, 5.98 FLOP/cycle, `rt-t4x4-b8x1-k8-gl-wa1-wb2`, 128×128×512) ← T5 Reference row, wide column
   - Cites: —
-  - Links: → mot-tuned-baseline, mot-work-per-instr, mot-load-granularity, mot-register-reads, mot-gemv-bytes
+  - Links: → mot-tuned-baseline, mot-work-per-instr, mot-register-budget, mot-gemv-bytes
 - **[mot-tuned-baseline]** "Tuned baseline."
   - Message: Two limits of the reference core (dispatch credits, register banks) are microarchitectural; 16 warps and then 8 and 16 register banks remove them and lift the GEMM from 37 % to 61 % of the peak, where issue binds (an instruction issued in 86 % of the issue cycles), below an ideal-SIMT cap of 71 % (explained by mot-work-per-instr). The binding limit of each link is stated here only (Fig. 1(a) no longer labels it, 2026-12-14).
   - Floats: Fig. fig:motiv_simt(a) (first cite)
@@ -174,35 +175,29 @@ Selection rule: only inefficiencies a SIMT design cannot tune away are points; t
   - Cites: —
   - Links: ← mot-setting; → mot-work-per-instr (why 71 %); TODO(main): evaluation SIMT baseline differs (sec:eval_threads)
 - **[mot-work-per-instr]** "Work per instruction."
-  - Message: Only FMAs perform MACs (at most 8 per warp instruction), and 29 % of the fastest kernel's instructions perform no MAC, so it averages 5.7 of 8 MACs per warp instruction, which sets the 71 % cap of mot-tuned-baseline (pointed back to, not restated); no thread tile raises the FMA share.
+  - Message: Only FMAs perform MACs (at most 8 per warp instruction), and 29 % of the fastest kernel's instructions perform no MAC, so it averages 5.7 of 8 MACs per warp instruction, which sets the 71 % cap of mot-tuned-baseline (pointed back to, not restated); no thread tile raises the FMA share (smaller tiles spend instructions on loads and address arithmetic, larger tiles run out of registers: a hand-off to mot-register-budget, which owns the spill numbers).
   - Floats: Fig. fig:motiv_simt(b) (first cite): share of warp instructions by role per thread tile
   - Numbers: 8 MACs per FMA warp instruction [S] (NT 8); non-MAC share 29 % [D] = 100 − FMA share 70.8 (4×4 `rt-t4x4-b8x1-k16-gl-wa1-wb4`, the highest of the five tiles: 21.2 / 41.6 / 70.8 / 44.8 / 35.9 %) ← T8 tuned rows, B3 §3.1; 5.7 MACs per warp instruction (5.662) ← T8; 71 % of peak = 2·5.662/16 ← mot-tuned-baseline
   - Cites: —
-  - Links: ← mot-tuned-baseline; → mot-common-cause (sec:eval_threads, sec:eval_iw)
-- **[mot-load-granularity]** "Load granularity."
-  - Message: A load fills each lane's registers with that lane's own elements: a larger tile loads fewer words per MAC, but a warp-shared value is loaded into every lane, and a narrow element costs the same load plus a conversion; shared-memory staging does not remove the loads.
-  - Floats: — (the words-loaded panel was removed 2026-12-14; the prose carries it: r+c words for every rc MACs, both ends printed)
-  - Numbers: words loaded per MAC (r+c)/(rc), 2 → 0.25 (tile 1×1 → 8×8) [S, measured global words within 0.5 %] ← T8, B3 §3.1; FP16 `flh` + `fcvt.s.h`, INT8 byte load + integer arithmetic [S] (plan §3.0); no speeds or bytes of narrow formats (mot-gemv-bytes owns them)
+  - Links: ← mot-tuned-baseline; → mot-register-budget; → mot-common-cause (sec:eval_threads, sec:eval_iw)
+- **[mot-register-budget]** "Register budget." (merges the former mot-load-granularity and mot-register-reads, user via main 2026-12-14)
+  - Message: The 32 floating-point registers of a RISC-V thread (pointed back to bg-nv-registers, not re-explained) cap the thread tile at 4×4: a larger tile loads fewer words per MAC, but beyond 4×4 its accumulators fill the registers and the kernel spills, so loaded words and register reads per MAC rise again and the reads never reach the FMA floor of three.
+  - Floats: Fig. fig:motiv_simt(b) (spill/fill bars, cited at the spill share)
+  - Numbers: words per K step r of A + c of B for rc MACs [S]: 2 words per MAC at 1×1 → 0.5 at 4×4 (ideal (r+c)/(rc); measured global words within 0.5 %) ← T8, B3 §3.1; 8×4 tile = 32 accumulators [D, rc], 4×4 = 16 (not printed); 8×4 (`rt-t8x4-b8x1-k8-gl-wa1-wb4`, fastest 8×4 kernel, the one in Fig. 1(b)): spill/fill 37 % (36.8) of warp instructions, load words per MAC (all) 0.79 (0.786) against the ideal 0.375 (global words 0.375) ← T8 tuned rows; 3 register reads per FMA [S, measured 3.007]; GPR lane-reads per MAC 8.0 at 1×1 (7.96, scalar), 3.5 at 4×4 (3.487), 4.8 at 8×4 (4.76), 5.6 at 8×8 (5.60) ← T8, B3 §3.1 (2×2 4.69 not printed); 0.25 words per MAC at 8×8 no longer printed (assert kept)
   - Cites: —
-  - Links: → mot-gemv-bytes (per-element mechanism); the evaluation link (loads) was dropped with sec:eval_delay_a (`% TODO(main)` at mot-common-cause)
-- **[mot-register-reads]** "Register-file reads."
-  - Message: Once loaded, an operand is read from the register file at every MAC that uses it: never fewer than three reads per MAC at any thread tile; the reads fall from 8.0 at 1×1 to a minimum of 3.5 at 4×4 and rise to 5.6 at 8×8, between address arithmetic (small tiles) and spills (large tiles).
-  - Floats: — (the register-reads panel was removed 2026-12-14; the prose prints the series endpoints and minimum)
-  - Numbers: 3 reads per FMA [S, measured 3.007]; GPR lane-reads per MAC 8.0 at 1×1 (7.96), minimum 3.5 at 4×4 (3.487), 5.6 at 8×8 (5.60) ← T8, B3 §3.1 (curve 7.96 / 4.69 / 3.49 / 4.76 / 5.60; 2×2 and 8×4 not printed); no words-loaded numbers (mot-load-granularity owns them)
-  - Cites: —
-  - Links: ← mot-load-granularity; → mot-common-cause (sec:eval_nrc)
+  - Links: ← bg-nv-registers (sec:bg_nvidia), mot-work-per-instr; → mot-common-cause (sec:eval_nrc). Removed with the merge (2026-12-14): the per-lane-copy sentence (mot-common-cause says a tensor core holds operands across a warp), the shared-memory staging sentence (mot-setting lists staging among the 89 variants); the narrow-format mechanism moved to mot-gemv-bytes
 - **[mot-gemv-bytes]** "Narrow weights in decode GEMV."
-  - Message: In decode GEMV, where DRAM bytes should set the speed, SIMT is bound by instructions, so narrow weights take fewer bytes without running faster.
+  - Message: In decode GEMV, where DRAM bytes should set the speed, SIMT is bound by instructions, and a narrow weight needs the same load plus a conversion (FP16 converted to FP32 before the FMA; INT8 adds a byte load and integer arithmetic), so narrow weights take fewer bytes without running faster.
   - Floats: —
-  - Numbers: FP32 GEMV 11.6 B/cycle (11.56, `gemv-cw-r8-f32`) from DRAM = 29 % (28.7) of the 40.33 B/cycle of a load-only streaming kernel (`streaml-u1`) on the same tuned core ← T6, B3 §3.2; INT8 (`gemv-cm-r4-i8`) a quarter of the FP32 bytes (0.25× compulsory; measured DRAM traffic 0.575× from a 16-warp L1 re-fetch, not printed) and 0.75× speed (0.749 of that FP32 GEMV) ← T6, B3 §3.2; software 2:4 clause [S] unchanged
+  - Numbers: FP32 GEMV 11.6 B/cycle (11.56, `gemv-cw-r8-f32`) from DRAM = 29 % (28.7) of the 40.33 B/cycle of a load-only streaming kernel (`streaml-u1`) on the same tuned core ← T6, B3 §3.2; INT8 (`gemv-cm-r4-i8`) a quarter of the FP32 bytes (0.25× compulsory; measured DRAM traffic 0.575× from a 16-warp L1 re-fetch, not printed) and 0.75× speed (0.749 of that FP32 GEMV) ← T6, B3 §3.2; FP16 `flh` + `fcvt.s.h`, INT8 byte load + integer arithmetic [S] (plan §3.0; moved here from the former mot-load-granularity, 2026-12-14); software 2:4 clause [S] unchanged
   - Cites: —
-  - Links: ← mot-load-granularity (per-element mechanism); → mot-common-cause (sec:eval_sparse)
+  - Links: → mot-common-cause (sec:eval_sparse)
 - **[mot-common-cause]** (closing, no head)
-  - Message: The four inefficiencies share one cause, a scalar MAC per lane as SIMT's unit of work, which a tensor core replaces with a tile operation and a sparse tensor core extends to compressed weights; FourShadow builds them and the evaluation varies the parameter behind three of them (work per instruction, register reads, bytes).
+  - Message: The three inefficiencies share one cause: SIMT computes at the level of a thread, one scalar MAC per lane per instruction within one thread's 32 registers; a tensor core replaces this with a tile operation that WMMA spreads across the registers of all threads of a warp and WGMMA reads (B, optionally A) from shared memory, so the tile is no longer bounded by one thread's registers (design facts of sec:bg_tcu and sec:design_wgmma), and a sparse tensor core extends it to compressed weights; FourShadow builds them and the evaluation varies the parameter behind each (work per instruction, register budget → accumulator registers, bytes).
   - Floats: —
   - Numbers: —
   - Cites: —
-  - Links: ← mot-work-per-instr, mot-load-granularity, mot-register-reads, mot-gemv-bytes; → sec:design, sec:eval_threads, sec:eval_iw, sec:eval_nrc, sec:eval_sparse (gaps: plan §4; the loads clause and its sec:bg_smem / sec:eval_delay_a pointers were removed with sec:eval_delay_a, `% TODO(main): motivation→eval links (loads, bytes) to revisit`)
+  - Links: ← mot-work-per-instr, mot-register-budget, mot-gemv-bytes; → sec:design, sec:eval_threads, sec:eval_iw, sec:eval_nrc, sec:eval_sparse (gaps: plan §4; the loads clause and its sec:bg_smem / sec:eval_delay_a pointers were removed with sec:eval_delay_a, `% TODO(main): motivation→eval links (loads, bytes) to revisit`)
 
 ## IV. Related Work  (hpca2027-latex-template/2_5_related_work.tex)
 Sources (primary, read 2026-11-24): Virgo arXiv 2408.12073v2 (= ASPLOS'25) [V]; CoopWarp HPCA'25 abstract (imec repository; full text
