@@ -163,7 +163,7 @@ for y, (label, _, pct, _, _, _) in zip(ys, CHAIN):
     ax_a.barh(y, pct, height=0.64, color=face, edgecolor="black", linewidth=0.5, zorder=2)
     ax_a.text(pct - 1.0, y, f"{pct:.1f}", va="center", ha="right", fontsize=FS, zorder=3)
 ax_a.barh(ys[-1], IDEAL, height=0.64, color="white", hatch="////", edgecolor="black", linewidth=0.5, zorder=2)
-ax_a.text(IDEAL - 1.0, ys[-1], f"{IDEAL:.1f}", va="center", ha="right", fontsize=FS, zorder=3,
+ax_a.text(IDEAL - 1.0, ys[-1], f"{IDEAL:.0f}", va="center", ha="right", fontsize=FS, zorder=3,
           bbox=dict(facecolor="white", edgecolor="none", pad=0.4))
 ax_a.set_yticks(ys)
 ax_a.set_yticklabels(LABELS_A)
