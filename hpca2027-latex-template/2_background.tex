@@ -70,7 +70,7 @@ Vortex adopts the SIMT programming model of NVIDIA GPUs, with warps, thread bloc
 % PRELIM_REPORT.md 3.3a. [M] 02_nvidia/runs/riscv-vs-nvidia-20261118/tables.md T1: sm_120 16x8 = 255 regs, 0 spill; 4x4 with
 % maxrregcount 32 = 160 B spill stores (0 at 2x2); Vortex 4x4 = 29/29 integer and 32/32 FP registers, 48/41 sp loads/stores (FP 10/10); 8x4 = FP 157/160 (NVIDIA maxrregcount 32: 1004 B);
 % Vortex 2x2 = 29 integer and 15 of 32 FP registers, but already 11/12 integer sp loads/stores (PRELIM_REPORT T1; the text names the FP file, not the first spill)
-% (RISCV_VS_NVIDIA_VORTEX_SIDE.md 1, pinned d6426cca1, LLVM -O3). Motivation (mot-register-budget) owns the measured spills and reads; the fastest 4x4 kernel there spills 0 % (MOTIV_B3_TABLES.md T8), hence "spills beyond it".
+% (RISCV_VS_NVIDIA_VORTEX_SIDE.md 1, pinned d6426cca1, LLVM -O3). Motivation (mot-register-budget) owns the measured spills and reads; the tuned 4x4 kernel there spills 0.01 % (TILESWEEP_NS_TABLES.md T3), hence "spills beyond it".
 
 % P:bg-nv-config
 \textbf{Configurability.} The threads per warp, warps per core and issue width of Vortex are build-time parameters, and this paper builds cores with 4 to 32 threads per warp and issue widths of 1 to 8 (Table~\ref{tab:config}). An NVIDIA warp has 32 threads on every compute capability~\cite{nvidia2026cudaguide}, and each NVIDIA chip fixes the organization of its SM, so every NVIDIA GPU is one design point, whereas Vortex exposes the warp shape itself as a parameter to study.
