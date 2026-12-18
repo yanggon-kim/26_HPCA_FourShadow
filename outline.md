@@ -160,7 +160,9 @@ Sources (Part 4, read-only, SimX on a699cfa5e = perf/wgmma 3d3684253 + the upstr
 form), `tilesweep_ns.json` (cases["nt8-w16-iw1-wide|nst-t<tile>"]); `GEMV_TUNED4.md` [G4] (§4), `GEMV_TUNED4_TABLES.md` (T2, T3), `gemv_tuned4.json`
 (key paragraph); CUTLASS v4.2.1 source (`02_nvidia/deps/cutlass`, read-only) for the attributed kernel ideas. Reference core `nt8-w4-iw1-wide`; tuned
 core `nt8-w16-iw1-wide` (16 warps, 4 GPR banks); kernels `nsa` (A row-major), `nsb` (A K-major, host transpose untimed) = the 4×4 kernel of
-Fig. 1(b); peak 16 FLOP/cycle.
+Fig. 2(b); peak 16 FLOP/cycle. mot-simt-gap (2026-12-18) uses the evaluation core's SIMT roofline point instead: Part 4 `results/EVAL_DEFAULT_DATA.md`
+(item 9.13, roofline-points table), `eval_default.json` key roof, `00_doc/issue_gap_study/FINDINGS2.md` §5; figure `figures/evaldef/paper/fig1_roofline_motiv.pdf`
+(`compact_figs.py fig1_motiv`, workspace cc9feff7), copied as `fig/roofline_512.pdf`.
 Rule (user via main, 2026-12-12): the paper never mentions load width or wide loads, the fetch L0, FPU-queue or flags changes, or
 any version history; numbers are those of the default setting (the `-wide` builds). Rule (user, 2026-12-16): never print 61.2 %, never
 "fastest" kernel, no scalar-vs-wide, no kernel development history ("variants", "re-run", "new kernel"); the kernel is "tuned following
@@ -170,12 +172,12 @@ Selection rule: only inefficiencies a SIMT design cannot tune away are points; t
 
 - **[mot-setting]** (opener, no head)
   - Message: A 128×128×512 GEMM reaches a small share (44 %) of SIMT-only Vortex's lane peak, so the section first tunes away what can be tuned and then measures three inefficiencies that remain (work per instruction, register budget, narrow weights in decode GEMV); it defines GEMV at first use (the general matrix-vector multiplication of LLM decode, which generates one token at a time) and the thread tile (each thread computes a block of r rows and c columns of the output, so a larger tile reuses each loaded element in more MACs); r and c are defined here, and the Motivation never uses c for the accumulator. The kernel itself is described in mot-tuned-baseline.
-  - Floats: —
+  - Floats: Fig. fig:roofline (first cite, Fig. 1: "44 % of the peak, far below a tensor core"; 2026-12-18, so that Fig. 1 is cited before Fig. 2)
   - Numbers: 8 threads, 4 warps, IW 1, peak 16 FLOP/cycle [S]; 44 % (43.53) ← acct["nt8-w4-iw1-wide|nsa"] (NT4)
   - Cites: —
-  - Links: → mot-tuned-baseline, mot-work-per-instr, mot-register-budget, mot-gemv-bytes
+  - Links: → mot-tuned-baseline, mot-work-per-instr, mot-register-budget, mot-gemv-bytes; → mot-simt-gap (Fig. 1)
 - **[mot-tuned-baseline]** "Tuned baseline."
-  - Message: The GEMM kernel is tuned following CUTLASS (thread block → warp → thread tiles, per-thread outer products in registers, double-buffered register operands loading the next K step during the current one); the kernel also fixes its registers over the register banks and loads directly from global memory (not CUTLASS ideas). Sixteen warps remove the FPU dispatch-credit limit (44 → 57 %), and A stored K-major (column-major, untimed host transpose), as CUTLASS keeps A in shared memory, cuts a thread's load instructions per MAC (about 60 %); an ideal SIMT core issuing every cycle would stop at 79 %, the kernel's FMA share (FMA defined here), the hatched "Ideal SIMT" bar of Fig. 1(a); the tuned core issues in only 76 % of the cycles (79 × 0.76 ≈ 60), losing the rest to register-bank conflicts and per-thread loads; 16 banks only shift the loss to load-unit credits (13 / 10 / 26 % kept in the source comment only). This tuned core (16 warps, 4 banks) is the baseline for the rest of the section, GEMV included, and the evaluation uses the same SIMT kernel (`% TODO(main)`: the evaluation's SIMT baseline must be re-measured with `sgemmx_nosmem`, BASELINES_BRANCH).
+  - Message: The GEMM kernel is tuned following CUTLASS (thread block → warp → thread tiles, per-thread outer products in registers, double-buffered register operands loading the next K step during the current one); the kernel also fixes its registers over the register banks and loads directly from global memory (not CUTLASS ideas). Sixteen warps remove the FPU dispatch-credit limit (44 → 57 %), and A stored K-major (column-major, untimed host transpose), as CUTLASS keeps A in shared memory, cuts a thread's load instructions per MAC (about 60 %); an ideal SIMT core issuing every cycle would stop at 79 %, the kernel's FMA share (FMA defined here), the hatched "Ideal SIMT" bar of Fig. 2(a); the tuned core issues in only 76 % of the cycles (79 × 0.76 ≈ 60), losing the rest to register-bank conflicts and per-thread loads; 16 banks only shift the loss to load-unit credits (13 / 10 / 26 % kept in the source comment only). This tuned core (16 warps, 4 banks) is the baseline for the rest of the section, GEMV included, and the evaluation uses the same SIMT kernel (`% TODO(main)`: the evaluation's SIMT baseline must be re-measured with `sgemmx_nosmem`, BASELINES_BRANCH).
   - Floats: Fig. fig:motiv_simt(a) (first cite, at the 44 → 57 % step; again at the 79 % Ideal SIMT bar, labelled 79)
   - Numbers: credits 4 per unit at 4 warps, FPU 8 at 16 warps [S] `VX_config.toml:168-170` at a699cfa5e (max(DQ, min(8, (NW // IW) & −8)), DQ 4), 4 GPR banks [S] :179; FPU-credit waits 30 % (29.58) at the reference; 44 → 57 % (43.53 → 57.21, `…|nsa`) → about 60 % (59.81, `…|nsb`); load instructions per MAC per thread 0.31 → 0.13 (0.3134 → 0.1260); issued 76 % (76.03), opc_full 13 % (13.47), credit_lsu 10 % (10.49) (`nt8-w16-iw1-wide|nsb`); 16 banks credit_lsu 26 % (25.66, 58.40 %, `nt8-w16-iw1-gpr16-wide|nsb`) ← NT4 / JSON acct; 79 % (78.67) = FMA share of `nsb` [D, NT5] = ideal_cap_pct
   - Cites: cutlass (CITATION.cff metadata); attributed ideas [S]: `include/cutlass/gemm/threadblock/default_mma_core_simt.h:127-131,198-199` (hierarchy), `include/cutlass/gemm/thread/mma_sm50.h:148,225-244` (outer product), `include/cutlass/gemm/threadblock/mma_pipelined.h:293-295,349-350,373-376` (double-buffered fragments, next k first), `default_mma_core_simt.h:152-153,308,322-323` (A column-major in shared memory)
@@ -203,7 +205,13 @@ Selection rule: only inefficiencies a SIMT design cannot tune away are points; t
   - Floats: —
   - Numbers: —
   - Cites: —
-  - Links: ← mot-tuned-baseline (per-thread loads), mot-work-per-instr, mot-register-budget, mot-gemv-bytes; → sec:design, sec:eval_threads, sec:eval_iw, sec:eval_nrc, sec:eval_sparse (gaps: plan §4, `% TODO(main): motivation→eval links (loads, bytes) to revisit`; no WGMMA ± DXA load counts in the evaluation)
+  - Links: ← mot-tuned-baseline (per-thread loads), mot-work-per-instr, mot-register-budget, mot-gemv-bytes; → mot-simt-gap (next ¶, the section's last); → sec:design, sec:eval_threads, sec:eval_iw, sec:eval_nrc, sec:eval_sparse (gaps: plan §4, `% TODO(main): motivation→eval links (loads, bytes) to revisit`; no WGMMA ± DXA load counts in the evaluation)
+- **[mot-simt-gap]** "SIMT gap." (new 2026-12-18, the section's last paragraph; user-approved draft via main)
+  - Message: On the roofline of the larger evaluation core (Fig. 1; setup stated once, in eval-roofline / sec:eval_roofline, not repeated here), the tuned SIMT kernel sits right of the SIMT ridge, so DRAM does not bind it, yet it reaches only 147 of its 256 FLOP/cycle, limited by its instructions; a tensor core raises the core's peak to 2,048, 13.9× above the kernel, a distance we call the SIMT gap; at the kernel's arithmetic intensity the DRAM roof stops at 470, so closing the gap needs both more MACs per instruction and more reuse per DRAM byte, which tensor cores provide (FourShadow not named again: mot-common-cause names it once).
+  - Floats: Fig. fig:roofline (Fig. 1, the vertical "SIMT gap" arrow from point 1 to the 2,048 level)
+  - Numbers: SIMT peak 256 = 32 threads × IW 4 × 2 FLOP, 16× the reference core's 16 (8 × 1 × 2) [D]; AI 7.35 FLOP/DRAM byte, 147 FLOP/cycle (147.4) ← EVAL_DEFAULT_DATA.md item 9.13 + roofline-points table, eval_default.json roof [M]; SIMT ridge 256/64 = 4 [D]; 2,048 tensor peak [S]; 13.9× = 2048/147.4 [D]; DRAM roof at AI 7.35 = 64 × 7.35 = 470 [D]; (57.6 % = 147.4/256, FINDINGS2.md §5, comment only — eval-roofline-gap prints 50–58 %)
+  - Cites: —
+  - Links: ← mot-setting (Fig. 1), mot-common-cause; → sec:eval_roofline (eval-roofline: the core's setup, the tensor-core points), eval-roofline-gap (SIMT's 88 % non-FMA issue)
 
 ## IV. Related Work  (hpca2027-latex-template/2_5_related_work.tex)
 Sources (primary, read 2026-11-24): Virgo arXiv 2408.12073v2 (= ASPLOS'25) [V]; CoopWarp HPCA'25 abstract (imec repository; full text
@@ -266,7 +274,7 @@ roadmap now ends at sec:design_sparse; 2026-12-17 (user): Overview first (V-A), 
   - Links: → sec:design_overview, sec:bg_tcu … sec:bg_smem, sec:design_wgmma … sec:design_sparse
 - **[design-overview]** (V-A "Overview of FourShadow", `sec:design_overview`; moved to the front of V, user 2026-12-17)
   - Message: FourShadow extends the base tensor core of each Vortex core (Section V-B) with the warp-group tensor core, which reads its operands from shared memory through the Warp-Group Tile Buffer Subsystem, and the sparse tensor core, which adds 2:4 sparsity; the datapath figure shows both.
-  - Floats: Fig. fig:figure_integration (figure*, source right after design-roadmap, before the V-A heading; now Fig. 2)
+  - Floats: Fig. fig:figure_integration (figure*, source right after design-roadmap, before the V-A heading; Fig. 3 since the 2026-12-18 roofline move)
   - Numbers: —
   - Cites: —
   - Links: → sec:bg_tcu, design-wg-*, design-sp-*
@@ -498,10 +506,10 @@ subsection, meth-asic, the design text.
 ### B. Tensor-Core Performance and Cost (`sec:eval_wgmma`)
 - **[eval-roofline]** (B.1 "Roofline Model Performance Analysis", `sec:eval_roofline`)
   - Message: Tensor cores turn the instruction-bound SIMT kernel into a DRAM-bound one: the four tensor-core points lie left of the tensor ridge, and WMMA, sparse WMMA and async WGMMA draw the same 32–33 B/cycle, so WGMMA's 2.91× over WMMA matches its 2.9× higher arithmetic intensity (tile reuse from shared memory vs fragments in 24 of 32 FP registers loaded from global memory); sync WGMMA moves the same bytes 2.43× slower, so the gain needs the asynchronous copy. (2026-12-18 rewrite; setup points to Table II.)
-  - Floats: Fig. fig:roofline (first cite; compact Fig. 9, five points); Table tab:config (core and memory)
+  - Floats: Fig. fig:roofline (Fig. 1 since 2026-12-18: float moved to the Motivation, first cited in mot-setting; this ¶ cites it back and keeps the only statement of the core's setup); Table tab:config (core and memory)
   - Numbers: 512³ FP16, 32 threads, 64 warps, IW 4, four DXA workers, 64 KB, 64 B/cycle; B/cycle D1 33.0, S3 31.9, async 33.2 (= FLOP/cycle ÷ AI: 323.3/9.79, 365.5/11.45, 942.0/28.41); 2.91× = 942.0/323.3 vs AI 28.41/9.79 = 2.90×; 2.43× = 942.0/388.4 ← EVAL_DEFAULT_DATA.md items 9.1–9.6, 9.13, roofline-points table; FINDINGS2.md §2 (B/cycle table); 24 of 32 registers ← design-tcu-regmap
   - Cites: —
-  - Links: → eval-roofline-gap; ← design-tcu-regmap (24 registers); ← intro-contrib (instruction-bound → DRAM-bound)
+  - Links: → eval-roofline-gap; ← design-tcu-regmap (24 registers); ← intro-contrib (instruction-bound → DRAM-bound); ← mot-simt-gap (points here for the setup)
 - **[eval-roofline-gap]** (new 2026-12-18, no head)
   - Message: Four of the five points reach 50–58 % of their roof, and each gap lies in a platform part outside the tensor core: SIMT's non-FMA issue (88 % of its gap), the DRAM model for dense and sparse WMMA (a pure read stream reaches 43.7 of 64 B/cycle; more misses in flight 1.19× for dense WMMA), DXA reads in flight then DRAM for async WGMMA (8 reads per worker; 32 give 1.18×); sync WGMMA reaches 22 % at 13.7 B/cycle because each step waits for its copy and barriers.
   - Floats: Fig. fig:roofline
@@ -539,29 +547,32 @@ subsection, meth-asic, the design text.
 ## Float map (Section III)
 | float | label | source | first-citing id | lands |
 |---|---|---|---|---|
-| Fig. 1, one-column `figure` `[t]`, (a)(b) side by side, legend of (b) on top, `fig/motiv_simt3.pdf` (script `fig/src/motiv_simt3.py`; 252 × 99 pt; panel (c) and the binding-limit labels of (a) removed, user via main 2026-12-14) | fig:motiv_simt | 2_3_motivation.tex, after mot-setting | mot-tuned-baseline ((b) mot-work-per-instr) | PDF p. 3 top of the left column; source met in p. 3 left. (Was a full-width figure* on p. 3 top, 2026-11-30 to 2026-12-14.) |
+| Fig. 1, one-column `figure` `[t]`, `fig/roofline_512.pdf` (Part 4 `fig1_roofline_motiv.pdf`, 252 × 116 pt; caption "Roofline of a $512^3$ GEMM on one core (tensor cores FP16, SIMT FP32).") | fig:roofline | 2_3_motivation.tex, after mot-setting (moved from 4_eval.tex VII-B, 2026-12-18) | mot-setting (again mot-simt-gap; cited back by eval-roofline) | PDF p. 3 top of the left column (source met in p. 3 L, where the opener ends) |
+| Fig. 2, one-column `figure` `[t]`, (a)(b) side by side, legend of (b) on top, `fig/motiv_simt3.pdf` (script `fig/src/motiv_simt3.py`; 252 × 99 pt; panel (c) and the binding-limit labels of (a) removed, user via main 2026-12-14) | fig:motiv_simt | 2_3_motivation.tex, after mot-work-per-instr (moved there 2026-12-18 so that it does not stack under Fig. 1 in p. 3 L) | mot-tuned-baseline ((b) mot-work-per-instr) | PDF p. 3 top of the right column. (Was Fig. 1, p. 3 L top, until 2026-12-18.) |
 
 ## Float map (Section IV)
 | float | label | source | first-citing id | lands |
 |---|---|---|---|---|
-| Table I, one-column `table`, placement `[t]` | tab:related_work_comparison | 2_5_related_work.tex, right after the IV heading (moved from the end of the section, 2026-12-18) | rel-prior (the Introduction cites it first) | PDF p. 3 top of the right column (user, 2026-12-18; was p. 4 L top since 2026-11-30): source met in p. 3 right, where Section IV starts |
-| (default-hw: the tiling figure is Fig. 3, see the Sections V–VII map) | fig:tiling_equations | — | design-tcu-tile | — |
+| Table I, one-column `table`, placement `[t]` | tab:related_work_comparison | 2_5_related_work.tex, right after the IV heading (moved from the end of the section, 2026-12-18) | rel-prior (the Introduction cites it first) | PDF p. 4 top of the left column since the 2026-12-18 roofline move (Section IV now starts on p. 4 L; was p. 3 R top, user 2026-12-18) |
+| (the tiling figure is Fig. 4, see the Sections V–VII map) | fig:tiling_equations | — | design-tcu-tile | — |
 
-## Float map (Sections V–VII), default-hw build 2026-12-18 (11 PDF pages, no cover; after the roofline/Table II edits the body ends on p. 10 L, References p. 10 L y≈388; user allowed passing page 9 for them)
+## Float map (Sections V–VII), build 2026-12-18 after the roofline move to the Motivation (11 PDF pages, no cover; References p. 10 L y≈565)
+Every figure before the old Fig. 9 shifted by one number (the roofline became Fig. 1) and about one column later in the page flow (Motivation +1
+paragraph + Fig. 1); the user's 2026-12-18 float pages (Fig. 2 → p. 4, Figs. 3/4 → p. 5, Fig. 5 → p. 6, Table II → p. 7 L top) no longer hold.
 | float | label | source | first-citing id | lands |
 |---|---|---|---|---|
-| Fig. 2, figure*, `fig/fourshadow_uarch_v3.pdf` | fig:figure_integration | 2_5_related_work.tex, after Table I at the start of Section IV (met on p. 3) | intro-fourshadow | p. 4 top (both columns; user 2026-12-18) |
-| Fig. 3 | fig:tiling_equations | 3_methodology.tex, after design-tcu-regmap (met on p. 5 L) | design-tcu-tile | p. 5 L top |
-| Fig. 4 | fig:figure_register_mapping | 3_methodology.tex, after design-smem-banks in V-D (met on p. 5 R) | design-tcu-regmap | p. 5 R top |
-| Fig. 5 | fig:wgmma_operation | 3_methodology.tex, after design-wg-tile (met on p. 6 L) | design-wg-warpgroup | p. 6 L top (user 2026-12-18: page 6) |
-| Table II | tab:config | 3_methodology.tex, after design-sp-uarch (met on p. 7 L; `[t]`) | meth-config | p. 7 L top (user 2026-12-18: top of page 7) |
-| Fig. 6 | fig:threads_sweep, fig:iw_sweep | 4_eval.tex, after the VII-A1 heading | eval-nt-speedup | p. 8 L top |
-| Fig. 7 | fig:wg_nt_sparse | 4_eval.tex, after eval-nt-area | eval-nt-wgmma | p. 8 L under Fig. 6 |
-| Fig. 8 | fig:asic_area | 4_eval.tex, after eval-sparse-sym | eval-nt-area | p. 8 R top |
-| Fig. 9 | fig:roofline | 4_eval.tex, after the VII-B heading | eval-roofline | p. 8 R under Fig. 8 |
-| Fig. 10 | fig:nrc_h100 | 4_eval.tex, after the VII-B2 heading | eval-nrc | p. 9 L top |
+| Fig. 3, figure*, `fig/fourshadow_uarch_v3.pdf` | fig:figure_integration | 2_5_related_work.tex, after Table I at the start of Section IV | intro-fourshadow | p. 5 top (both columns) |
+| Fig. 4 | fig:tiling_equations | 3_methodology.tex, after design-tcu-regmap | design-tcu-tile | p. 5 L under Fig. 3 |
+| Fig. 5 | fig:figure_register_mapping | 3_methodology.tex, after design-smem-banks in V-D | design-tcu-regmap | p. 6 L top |
+| Fig. 6 | fig:wgmma_operation | 3_methodology.tex, after design-wg-tile | design-wg-warpgroup | p. 6 R |
+| Table II | tab:config | 3_methodology.tex, after design-sp-uarch (`[t]`) | meth-config | p. 7 R top |
+| Fig. 7 | fig:threads_sweep, fig:iw_sweep | 4_eval.tex, after the VII-A1 heading | eval-nt-speedup | p. 8 L top |
+| Fig. 8 | fig:wg_nt_sparse | 4_eval.tex, after eval-nt-area | eval-nt-wgmma | p. 8 R top |
+| Fig. 9 | fig:asic_area | 4_eval.tex, after eval-sparse-sym | eval-nt-area | p. 9 L top |
+| (Fig. 1) | fig:roofline | moved to 2_3_motivation.tex (Section III map) | mot-setting | p. 3 L |
+| Fig. 10 | fig:nrc_h100 | 4_eval.tex, after the VII-B2 heading | eval-nrc | p. 9 L under Fig. 9 |
 | Table III | tab:fpga-config | 4_eval.tex | eval-fpga-setup | p. 9 R top |
-| Fig. 11 | fig:e2e_fpga | 4_eval.tex | eval-fpga-e2e | p. 10 L top (was p. 9 R under Table III before the 2026-12-18 roofline/Table II edits) |
+| Fig. 11 | fig:e2e_fpga | 4_eval.tex | eval-fpga-e2e | p. 10 L top |
 
 ## VIII. Conclusion  (hpca2027-latex-template/5_conclusion.tex)
 - **[concl]** (one paragraph)

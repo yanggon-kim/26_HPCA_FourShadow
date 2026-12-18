@@ -76,14 +76,7 @@ counts, which confirms the sparse datapath.
 
 \subsection{Tensor-Core Performance and Cost}\label{sec:eval_wgmma}
 
-\begin{figure}
-    \centering
-    \includegraphics[width=\linewidth]
-    {hpca2027-latex-template/fig/roofline_512.pdf}
-    \caption{Roofline of a $512^3$ FP16 GEMM on FourShadow.}
-    \label{fig:roofline}
-\end{figure}
-
+% fig:roofline is Fig. 1, placed in the Motivation (2_3_motivation.tex)
 \subsubsection{Roofline Model Performance Analysis}\label{sec:eval_roofline}
 % P:eval-roofline
 Fig.~\ref{fig:roofline} places a $512^3$ GEMM with FP16 inputs and FP32 accumulation on the roofline of one core (Table~\ref{tab:config}) with 32 threads per warp, 64 warps, an issue width of four, four DXA workers and 64\,KB of shared memory, behind the default memory and its 64\,B/cycle DRAM roof. Throughput counts $2MNK$ operations, also for sparse execution, and arithmetic intensity divides them by the measured DRAM traffic. The four tensor-core points lie left of the tensor-core ridge, so tensor cores turn the instruction-bound SIMT kernel into a DRAM-bound one. WMMA, sparse WMMA and asynchronous WGMMA draw the same 32--33\,B/cycle from DRAM. WGMMA's 2.91$\times$ speedup over WMMA therefore matches its 2.9$\times$ higher arithmetic intensity: WGMMA reuses large tiles from shared memory, whereas WMMA's fragments fill 24 of a thread's 32 floating-point registers and load straight from global memory. Synchronous WGMMA moves the same DRAM bytes at a 2.43$\times$ lower throughput, so the gain needs the asynchronous copy.

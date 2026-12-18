@@ -8,15 +8,15 @@
 % nt8-w16-iw1-wide (16 warps, 4 GPR banks), tuned kernel = "nt8-w16-iw1-wide|nsb" (= nst-t4x4, 1,753,085 cycles). Figure data and asserts: fig/src/motiv_simt3.py.
 
 % P:mot-setting
-We characterize GEMM and the general matrix-vector multiplication (GEMV) of LLM decode, which generates one token at a time, on SIMT-only Vortex, the same core with its tensor core off, to find the inefficiencies a tensor core must remove. The reference core runs four warps of 8 threads and issues one warp instruction per cycle, so its 8 FP32 lanes peak at 16~FLOP per cycle. Each thread computes a block of $r$ rows and $c$ columns of the output, its thread tile, so a larger tile reuses each loaded element in more multiply-accumulates (MACs). A $128{\times}128{\times}512$ GEMM reaches only 44\% of the peak. We first remove the limits SIMT can tune away and then measure three inefficiencies that remain: work per instruction, the register budget and narrow weights in decode GEMV.
+We characterize GEMM and the general matrix-vector multiplication (GEMV) of LLM decode, which generates one token at a time, on SIMT-only Vortex, the same core with its tensor core off, to find the inefficiencies a tensor core must remove. The reference core runs four warps of 8 threads and issues one warp instruction per cycle, so its 8 FP32 lanes peak at 16~FLOP per cycle. Each thread computes a block of $r$ rows and $c$ columns of the output, its thread tile, so a larger tile reuses each loaded element in more multiply-accumulates (MACs). A $128{\times}128{\times}512$ GEMM reaches only 44\% of the peak, far below a tensor core (Fig.~\ref{fig:roofline}). We first remove the limits SIMT can tune away and then measure three inefficiencies that remain: work per instruction, the register budget and narrow weights in decode GEMV.
 
-% float placed after the opener: its source is met in the left column of page 3, so Fig. 1 renders at the top of that column
+% float placed after the opener (first cite): Fig. 1 renders at the top of the next column
 \begin{figure}[t]
     \centering
     \includegraphics[width=\columnwidth]
-    {hpca2027-latex-template/fig/motiv_simt3.pdf}
-    \caption{SIMT-only Vortex on GEMM: (a)~share of the lane peak as limits are removed; (b)~share of warp instructions by role per thread tile.}
-    \label{fig:motiv_simt}
+    {hpca2027-latex-template/fig/roofline_512.pdf}
+    \caption{Roofline of a $512^3$ GEMM on one core (tensor cores FP16, SIMT FP32).}
+    \label{fig:roofline}
 \end{figure}
 
 % P:mot-tuned-baseline
@@ -32,16 +32,25 @@ We characterize GEMM and the general matrix-vector multiplication (GEMV) of LLM 
 % Credits = max(DQ 4, min(8, (NW // IW) & -8)) for the ALU and FPU, DQ for the other units [S] VX_config.toml:168-170 (a699cfa5e), 4 GPR banks :179.
 % MOTIV_NOSMEM_TABLES.md T4 / motiv_nosmem.json acct [M]: reference nt8-w4-iw1-wide|nsa 43.53 % (binding credit_fpu 29.58 %); 16 warps nt8-w16-iw1-wide|nsa 57.21 %;
 % K-major nt8-w16-iw1-wide|nsb 59.81 %, load instructions per MAC per thread 0.3134 -> 0.1260, issued 76.03, opc_full 13.47, credit_lsu 10.49;
-% 16 banks nt8-w16-iw1-gpr16-wide|nsb credit_lsu 25.66, 58.40 %; ideal cap = FMA share 70.03 / 70.03 / 78.67 % (T5) = the "Ideal SIMT" bar of Fig. 1(a).
+% 16 banks nt8-w16-iw1-gpr16-wide|nsb credit_lsu 25.66, 58.40 %; ideal cap = FMA share 70.03 / 70.03 / 78.67 % (T5) = the "Ideal SIMT" bar of Fig. 2(a).
 
 % P:mot-work-per-instr
 \textbf{Work per instruction.} A SIMT instruction performs at most one MAC per lane, and only an FMA reaches the 8 MACs of a warp instruction of 8 threads; loads, address arithmetic, spills and control perform none. In the tuned kernel, with a $4{\times}4$ thread tile, 21\% of the instructions perform no MAC (Fig.~\ref{fig:motiv_simt}(b)), so it averages 6.3 of the 8 possible MACs per warp instruction. No other thread tile raises the FMA share: smaller tiles spend instructions on loads and address arithmetic, and larger tiles spill. A SIMT core raises its peak only by adding lanes or issue slots, and each brings the same instruction mix.
 % Sources: TILESWEEP_NS_TABLES.md T3 (tuned core nt8-w16-iw1-wide, one kernel per tile) -- FMA share 19.13 / 48.46 / 78.67 / 57.54 / 39.72 % (tiles 1x1 ... 8x8), highest at 4x4;
 % 4x4 = nsb (MOTIV_NOSMEM_TABLES.md T5: loads 9.9, integer/address 10.2, control 1.2), 100 - 78.67 = 21 % non-MAC, 6.29 MACs per warp instruction = 8 x 0.7867.
 
+% float placed after mot-work-per-instr: its source is met in the right column of page 3, so Fig. 2 renders at the top of that column
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]
+    {hpca2027-latex-template/fig/motiv_simt3.pdf}
+    \caption{SIMT-only Vortex on GEMM: (a)~share of the lane peak as limits are removed; (b)~share of warp instructions by role per thread tile.}
+    \label{fig:motiv_simt}
+\end{figure}
+
 % P:mot-register-budget
 \textbf{Register budget.} The 32 floating-point registers of a RISC-V thread (Section~\ref{sec:bg_nvidia}) cap the thread tile at $4{\times}4$: the tuned kernel fills them with 16 accumulators and 16 operands. Per $K$ step, an $r{\times}c$ tile loads $r$ elements of $A$ and $c$ of $B$ for $rc$ MACs: 2 words per MAC at $1{\times}1$ and 0.5 at $4{\times}4$. The 32 accumulators of an $8{\times}4$ tile alone fill the registers, so larger tiles spill: even with explicitly placed spill code, spills and fills take 33\% of the warp instructions at $8{\times}4$ (Fig.~\ref{fig:motiv_simt}(b)), and the spilled values return as loads, raising the words loaded per MAC from the ideal 0.375 to 0.66. An FMA reads three registers per MAC, but the reads never reach this floor: they fall from 9.4 at $1{\times}1$ to 3.4 at $4{\times}4$ and rise to 4.1 at $8{\times}4$ and 5.3 at $8{\times}8$, as address arithmetic adds reads at small tiles and spills and fills at large ones.
-% Sources: TILESWEEP_NS_TABLES.md T2/T3 (tuned core nt8-w16-iw1-wide, the kernels of Fig. 1(b)), TILESWEEP_NS.md section 1 -- ideal words per MAC (r+c)/(r*c) = 2 (1x1) ... 0.5 (4x4) [S],
+% Sources: TILESWEEP_NS_TABLES.md T2/T3 (tuned core nt8-w16-iw1-wide, the kernels of Fig. 2(b)), TILESWEEP_NS.md section 1 -- ideal words per MAC (r+c)/(r*c) = 2 (1x1) ... 0.5 (4x4) [S],
 % measured global words per MAC 2.016 / 0.501 (within 0.8 %); 4x4 kernel = 16 accumulators + 2 buffers x (4 A + 4 B) = all 32 FP registers [S] NOSMEM_SGX.md section 1;
 % 8x4: spill code generated with a fixed register map (23 resident + 9 spilled accumulators) [S] TILESWEEP_NS.md section 1 / T1; spill/fill 32.55 % of warp instructions;
 % load words per MAC (all loads) 0.6593 = global 0.3755 + stack fills 0.2838 against the ideal 0.375; rc = 32 accumulators at 8x4 [D];
@@ -58,3 +67,7 @@ The three inefficiencies share one cause: SIMT computes at the level of a thread
 % sec:design_wgmma (operand B always from shared memory; A from shared memory in SS mode, from registers in RS mode); DXA: sec:bg_smem (one instruction names a tile descriptor; shared memory can also be filled by per-thread loads, hence "can").
 % TODO(main): motivation→eval links (loads, bytes) to revisit
 % TODO(main): promise gaps from MOTIVATION_PAGE_PLAN.md section 4 -- no SIMT-baseline MACs-per-instruction comparison in sec:eval_threads, no WGMMA+/-DXA load counts, no decode-shape (GEMV) sparse tensor-core result in sec:eval_sparse.
+
+% P:mot-simt-gap
+\textbf{SIMT gap.} Fig.~\ref{fig:roofline} places the tuned SIMT kernel on the roofline of the larger core of Section~\ref{sec:eval_roofline}. With 32 threads per warp and an issue width of four, its SIMT peak is 256~FLOP per cycle, 16$\times$ the reference core's 16. The kernel's 7.35~FLOP per DRAM byte lies right of the SIMT ridge at 4, so DRAM does not bind it, yet the kernel reaches only 147~FLOP per cycle, limited by its instructions. A tensor core raises the peak of the core to 2,048~FLOP per cycle, 13.9$\times$ above the kernel; we call this distance the SIMT gap. At 7.35~FLOP per byte the DRAM roof stops at 470~FLOP per cycle, so closing the gap needs both more MACs per instruction and more reuse per DRAM byte, which tensor cores provide.
+% Source: SIMT peak 256 = 32 lanes x IW 4 x 2 FLOP; reference core 16 = 8 x 1 x 2 [D]; core of sec:eval_roofline = Table II (NT 32, IW 4, 64 warps). SIMT r64 point sgemmx_nosmem 147.4 FLOP/cycle, AI 7.35 (Part 4 results/EVAL_DEFAULT_DATA.md item 9.13 and roofline-points table; eval_default.json roof) [M]; SIMT ridge 256/64 = 4 FLOP/B; 2048/147.4 = 13.9; DRAM roof at AI 7.35 = 64 x 7.35 = 470 [D]; 147.4/256 = 57.6 % of its roof, compute-bound, non-FMA issue (00_doc/issue_gap_study/FINDINGS2.md section 5) [M/D]. Tensor peak 2,048 FLOP/cycle = the tensor roof of Fig. fig:roofline (EVAL_DEFAULT_DATA.md item 9.12) [S]. Figure: Part 4 figures/evaldef/paper/fig1_roofline_motiv.pdf (compact_figs.py fig1_motiv, workspace cc9feff7), copied as fig/roofline_512.pdf.
