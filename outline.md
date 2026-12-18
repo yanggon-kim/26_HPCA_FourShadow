@@ -14,7 +14,7 @@ WGMMA)", the Introduction defines both again in intro-gemm; every later use says
 No edit may raise a paragraph's word count (offset in the same paragraph).
 
 - **[abstract]** (one paragraph)
-  - Message: GEMM is the core of deep learning and GPUs run it on tensor cores; the open Vortex GPGPU can be changed and measured at every layer, but its SIMT core does one MAC per lane per instruction (21 % of the tuned GEMM kernel's instructions perform no MAC); prior Vortex tensor cores neither start from this bottleneck nor are complete; FourShadow implements WMMA, WGMMA and 2:4 sparsity on both in RTL and SimX with threads per warp, issue width and accumulators as build parameters; its sweeps find 16 threads best, issue width four the practical optimum, 2:4 sparsity speeding up only the asymmetric configurations, more accumulators cutting long-reduction cycles; WGMMA speeds up Llama-3.2-1B prefill on an FPGA.
+  - Message: GEMM is the core of deep learning and GPUs run it on tensor cores; the open Vortex GPGPU can be changed and measured at every layer, but its SIMT core does one MAC per lane per instruction (21 % of the tuned GEMM kernel's instructions perform no MAC); prior Vortex tensor cores neither start from this bottleneck nor are complete; FourShadow implements WMMA, WGMMA and 2:4 sparsity on both in RTL and SimX with threads per warp, issue width and accumulators as build parameters; its sweeps find 16 threads best, issue width four the practical optimum, 2:4 sparsity speeding up the asymmetric configurations, more accumulators cutting long-reduction cycles; WGMMA speeds up Llama-3.2-1B prefill on an FPGA.
   - Floats: —
   - Numbers: 21 % ← sec:motivation (mot-work-per-instr), Introduction intro-vortex; 10.18× ← eval-fpga-e2e, Fig. fig:e2e_fpga, Introduction intro-findings
   - Cites: —
@@ -54,13 +54,13 @@ own terms (open, configurable), never as a comparison with NVIDIA (the "independ
   - Cites: vortex
   - Links: → sec:design, sec:methodology
 - **[intro-findings]**
-  - Message: The widest tensor core is not the best one: 16 threads per warp give the highest speedup while 32 double the area for less; issue width four is the practical optimum (front end limits wider issue); 2:4 sparsity speeds up only the asymmetric configurations; more accumulator registers cut long-K cycles; on an FPGA WGMMA speeds up Llama-3.2-1B prefill 10.18×.
+  - Message: The widest tensor core is not the best one: 16 threads per warp give the highest speedup while 32 double the area for less; issue width four is the practical optimum (front end limits wider issue); 2:4 sparsity speeds up the asymmetric configurations; more accumulator registers cut long-K cycles; on an FPGA WGMMA speeds up Llama-3.2-1B prefill 10.18×.
   - Floats: —
   - Numbers: 10.18× ← eval-fpga-e2e
   - Cites: —
   - Links: → eval-nt-speedup, eval-nt-area, eval-iw-area, eval-sparse-sym, eval-nrc, eval-fpga-e2e
 - **[intro-contrib]** (contribution list)
-  - Message: Three contributions: (1) a workload analysis of SIMT GEMM on Vortex that traces its inefficiency to thread-level compute, one MAC per lane per instruction within the 32 registers of a RISC-V thread; (2) WMMA, WGMMA and 2:4 sparsity implemented in synthesizable RTL and SimX, run end to end on an FPGA and synthesized in ASAP7; (3) one-parameter sweeps and their three findings: 16 threads per warp give the highest tensor-core speedup (eval-nt-speedup, eval-nt-area), issue width 4 is the practical optimum in speedup and area (eval-iw-area), 2:4 sparsity speeds up asymmetric configurations while symmetric ones run slower than dense (eval-sparse-sym); no numbers (¶ intro-findings carries them).
+  - Message: Three contributions: (1) a workload analysis of SIMT GEMM on Vortex that traces its inefficiency to thread-level compute, one MAC per lane per instruction within the 32 registers of a RISC-V thread; (2) WMMA, WGMMA and 2:4 sparsity implemented in synthesizable RTL and SimX, run end to end on an FPGA and synthesized in ASAP7; (3) one-parameter sweeps and their three findings: 16 threads per warp give the highest tensor-core speedup (eval-nt-speedup, eval-nt-area), issue width 4 is the practical optimum in speedup and area (eval-iw-area), 2:4 sparsity speeds up asymmetric configurations while symmetric ones run close to dense (eval-sparse-sym); no numbers (¶ intro-findings carries them).
   - Floats: —
   - Numbers: —
   - Cites: —
@@ -492,11 +492,11 @@ threads → eval-nt-area, issue width → eval-iw-area, extensions → eval-ext-
 
 ### B. Tensor-Core Extensions (`sec:eval_sparse`)
 - **[eval-sparse-sym]** (B.1 "Sparse Tensor Cores", `sec:eval_sparse_sym`)
-  - Message: Sparsity speeds up the asymmetric 2:4 layouts in every cell while the symmetric layouts run slower than dense, because a symmetric micro-op cannot name a second B register (sec:design_sparse: half the FEDP units, the dense micro-op count) and the second of its two half-lane micro-ops on one accumulator waits for the first.
-  - Floats: Fig. fig:wg_nt_sparse(b) (merged figure; heatmap from part4 results/sparse_b3.json sizes["128"] .new, fig/src/wg_nt_sparse.py, colour range [0.6, 2.0])
-  - Numbers: 128²: asym 1.25–1.88× (unique max TF32 K=256, 8 threads; next 1.79), 4 threads 0.61–0.68×, 16 threads 0.63–0.78×, 0/24 symmetric > 1, 12/12 rows; 256/512: asym 1.18–1.96×, sym 0.59–0.82×, 0/72 symmetric > 1, 36/36 rows (part4 SPARSE_B3.md §1, SPARSE_B3_TABLES.md T2/T4–T7; SimX upstream b3e6053a3). Cause: SPARSE_OPD.md Answer rank 1 (scoreboard wait of the back-to-back half-lane pair, 40–66 % of the gap at NT 4, 55–96 % at NT 16); bank conflicts and TCU credits (ranks 2–3) left out for length
+  - Message: Sparsity speeds up the asymmetric 2:4 layouts in every cell because their micro-ops halve with every FEDP unit active; symmetric layouts run close to dense by design (dense micro-op count), the 4-thread cells held below dense by 3–6 % extra metadata instructions.
+  - Floats: Fig. fig:wg_nt_sparse(b) (merged figure; panel (b) = part4 figures/evalnew/wg_nt_sparse_spfix.pdf from sparse_fixes.json, default memory, kernels D1/S3, same generator as fig/src/wg_nt_sparse.py, colour range [0.6, 2.0])
+  - Numbers: 128×128×K, (IW-1, NW-4), default memory, D1/S3 SimX whole-kernel cycles [measured]: asym (8/32 threads) 1.26–1.86× (max BF16 K=512, 8 threads), 4 threads 0.83–0.88×, 16 threads 0.87–1.01×, 1/24 symmetric > 1 (BF16 K=1024, 16 threads), asym > sym 12/12 rows; S3 issues 3.0–6.1 % more instructions than D1 (TCU_LD metadata + pointer) [measured] (part4 SPARSE_PARITY.md §7.5, SPARSE_FIXES_TABLES.md, sparse_fixes.json). Mechanism: design-sp-asym / design-sp-sym [source-derived]
   - Cites: —
-  - Links: ← abstract, intro-findings, intro-contrib (2:4 speeds up only the asymmetric configurations; symmetric ones run slower than dense); ← sec:design_sparse (design-sp-sym)
+  - Links: ← abstract, intro-findings, intro-contrib (2:4 speeds up the asymmetric configurations; symmetric ones run close to dense); ← sec:design_sparse (design-sp-asym, design-sp-sym)
 - **[eval-roofline]** (B.2 "Roofline Model Performance Analysis", `sec:eval_roofline`, moved from A)
   - Message: WGMMA with DXA, 2:4 sparsity and the 2K-wide FEDP raise the throughput of a 512³ SGEMM, and WGMMA raises its arithmetic intensity through larger tiles and shared-memory reuse.
   - Floats: Fig. fig:roofline (first cite)
