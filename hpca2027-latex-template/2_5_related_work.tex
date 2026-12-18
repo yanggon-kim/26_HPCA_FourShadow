@@ -1,5 +1,50 @@
 \section{Related Work}
 \label{sec:related}
+
+% float placed early, [t]: met near the middle of the right column of page 3 (Section IV starts there), so it renders at
+% the top of that column (user, 2026-12-18: Table I on page 3)
+\begin{table}[t]
+\centering
+\caption{Tensor cores built on the Vortex GPU, all open source.}
+\label{tab:related_work_comparison}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\newcommand{\ty}{\ding{51}}
+\newcommand{\tn}{\ding{55}}
+\begin{tabular}{@{}l l c c c c c@{}}
+\toprule
+\textbf{Work} & \textbf{Level} & \makecell{\textbf{Threads}\\\textbf{per warp}} & \textbf{RTL} & \makecell{\textbf{Cycle}\\\textbf{sim.}} & \makecell{\textbf{Warp-}\\\textbf{group}\\\textbf{MMA}} & \makecell{\textbf{2:4}\\\textbf{sparsity}} \\
+\midrule
+Virgo~\cite{kim2025virgo} & Cluster & 8 & \ty & \tn & \tn & \tn \\
+CoopWarp~\cite{nada2025cooperative} & Core & 4--32 & \tn & \ty & \tn & \tn \\
+Ten-Four~\cite{rout2026tenfouropensourcefuseddot} & Datapath & 4--32 & \ty & -- & -- & -- \\
+\rowcolor{blue!8}
+\textbf{FourShadow (Ours)} & Core & 4--32 & \ty & \ty & \ty & \ty \\
+\bottomrule
+\multicolumn{7}{@{}l}{\scriptsize --: not applicable to a dot-product unit.}
+\end{tabular}
+\end{table}
+% Cells. Virgo: Level = matrix unit at the core cluster (section 3); threads = Table 2 "8 warps/core, 8 lanes/warp" (the Volta-style
+% core in its RTL needs a multiple of 8, reference_repos.md section 1); RTL = synthesizable RTL in Chipyard, 16 nm (sections 1, 5.2);
+% cycle sim = none: cycles come from RTL simulation (artifact appendix A; its Vortex SimX has no tensor-core model, reference_repos.md);
+% warp-group MMA = none: in its Hopper-style baseline each warp issues its own instruction with its own A and B addresses (section
+% 5.1.3; artifact repositories, see the rel-limit-implementation sources); sparsity = none.
+% CoopWarp: Level = core-coupled tensor core in SimX (abstract; sim/simx/tensor_core.cpp); threads = experiments.zip th4/th8/th16/th32;
+% RTL = none in the Vortex RTL (tensor_rtl/ is standalone, not referenced from hw/rtl); warp-group MMA = none: each warp issues its own
+% MMA into a shared accumulator buffer (cooperative_kernel.cpp:80-91); sparsity = none (grep). [source-derived]
+% Ten-Four: Level = fused dot-product unit (title, abstract); threads = four-element FEDP at 4/8 and eight-element at 16/32 threads
+% per warp (section 3.2, Table 4 notes); RTL = SystemVerilog, U55C FPGA and ASAP7 (sections 4.5, 4.6); "--" for the tensor-core
+% columns: its own sparsity is sparse-lane clock gating (section 3.5), and the 2:4 sparsity and warp-group MMA micro-ops it mentions
+% belong to the tensor core it is part of.
+
+% float placed early: the figure* source is met on page 3, so it renders at the top of page 4 (user, 2026-12-18: Fig. 2 on page 4)
+\begin{figure*}[ht]
+    \centering
+    \includegraphics[width=\textwidth]{hpca2027-latex-template/fig/fourshadow_uarch_v3.pdf}
+    \caption{FourShadow's complete datapath with Warp-Group and 2:4 Structured Sparsity subsystem extensions to the base Vortex GPGPU Tensor Core Unit.}
+    \label{fig:figure_integration}
+\end{figure*}
 % Sources (primary, read 2026-11-24): Virgo arXiv 2408.12073v2 (ASPLOS'25); CoopWarp HPCA'25 abstract (imec repository; the full
 % text is behind "request a copy" and was not read) and the authors' artifact repository BakrN/vortex @ 4f9134cb, read-only clone
 % 01_github/coopwarp-vortex (00_doc/ispass_direction/reference_repos.md section 2) [source-derived]; Ten-Four arXiv 2512.00053v4;
@@ -56,40 +101,3 @@ Their tensor cores are also incomplete. Neither Virgo nor CoopWarp has a WGMMA o
 % P:rel-close
 This paper addresses both limitations. FourShadow derives its tensor core from the characterization of the SIMT-only Vortex core in Section~\ref{sec:motivation} and extends the platform with WGMMA and 2:4 sparsity inside the core pipeline, in both synthesizable RTL and SimX.
 % Sources: sec:motivation; Table I FourShadow row. FourShadow's mechanisms and results are not described here (user, 2026-11-24).
-
-% float placed late, [t]: Section IV starts near the top of the left column of page 4 and ends in it, so a [t] table met at
-% the end of the section renders at the top of that column (user, 2026-11-30: Table I top of page 4 left)
-\begin{table}[t]
-\centering
-\caption{Tensor cores built on the Vortex GPU, all open source.}
-\label{tab:related_work_comparison}
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{0.95}
-\newcommand{\ty}{\ding{51}}
-\newcommand{\tn}{\ding{55}}
-\begin{tabular}{@{}l l c c c c c@{}}
-\toprule
-\textbf{Work} & \textbf{Level} & \makecell{\textbf{Threads}\\\textbf{per warp}} & \textbf{RTL} & \makecell{\textbf{Cycle}\\\textbf{sim.}} & \makecell{\textbf{Warp-}\\\textbf{group}\\\textbf{MMA}} & \makecell{\textbf{2:4}\\\textbf{sparsity}} \\
-\midrule
-Virgo~\cite{kim2025virgo} & Cluster & 8 & \ty & \tn & \tn & \tn \\
-CoopWarp~\cite{nada2025cooperative} & Core & 4--32 & \tn & \ty & \tn & \tn \\
-Ten-Four~\cite{rout2026tenfouropensourcefuseddot} & Datapath & 4--32 & \ty & -- & -- & -- \\
-\rowcolor{blue!8}
-\textbf{FourShadow (Ours)} & Core & 4--32 & \ty & \ty & \ty & \ty \\
-\bottomrule
-\multicolumn{7}{@{}l}{\scriptsize --: not applicable to a dot-product unit.}
-\end{tabular}
-\end{table}
-% Cells. Virgo: Level = matrix unit at the core cluster (section 3); threads = Table 2 "8 warps/core, 8 lanes/warp" (the Volta-style
-% core in its RTL needs a multiple of 8, reference_repos.md section 1); RTL = synthesizable RTL in Chipyard, 16 nm (sections 1, 5.2);
-% cycle sim = none: cycles come from RTL simulation (artifact appendix A; its Vortex SimX has no tensor-core model, reference_repos.md);
-% warp-group MMA = none: in its Hopper-style baseline each warp issues its own instruction with its own A and B addresses (section
-% 5.1.3; artifact repositories, see the rel-limit-implementation sources); sparsity = none.
-% CoopWarp: Level = core-coupled tensor core in SimX (abstract; sim/simx/tensor_core.cpp); threads = experiments.zip th4/th8/th16/th32;
-% RTL = none in the Vortex RTL (tensor_rtl/ is standalone, not referenced from hw/rtl); warp-group MMA = none: each warp issues its own
-% MMA into a shared accumulator buffer (cooperative_kernel.cpp:80-91); sparsity = none (grep). [source-derived]
-% Ten-Four: Level = fused dot-product unit (title, abstract); threads = four-element FEDP at 4/8 and eight-element at 16/32 threads
-% per warp (section 3.2, Table 4 notes); RTL = SystemVerilog, U55C FPGA and ASAP7 (sections 4.5, 4.6); "--" for the tensor-core
-% columns: its own sparsity is sparse-lane clock gating (section 3.5), and the 2:4 sparsity and warp-group MMA micro-ops it mentions
-% belong to the tensor core it is part of.

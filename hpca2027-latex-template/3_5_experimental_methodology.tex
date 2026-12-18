@@ -2,38 +2,19 @@
 \label{sec:methodology}
 
 % P:meth-platform
-FourShadow is implemented in Vortex~\cite{vortex}, the open-source RISC-V GPU, and its performance is measured there: in processor cycles on SimX, the Vortex cycle-level simulator, and end to end on an FPGA; an H100 appears only as a reference trend in Section~\ref{sec:eval_nrc}.
+FourShadow is implemented in Vortex~\cite{vortex}, and its performance is measured in processor cycles on SimX and end to end on an FPGA; an H100 appears only as a reference trend in Section~\ref{sec:eval_nrc}.
 
 \subsection{Hardware Configuration}\label{sec:method_hw}
 
 % P:meth-config
-Table~\ref{tab:config} lists the configurations; every run uses one FourShadow core. FourShadow's entries are Vortex build options, with the tensor core, WGMMA and DXA enabled; only the accumulator count $\mathit{NRC}$ is a kernel parameter; parentheses name the part of Section~\ref{sec:eval} that sweeps a value, and an issue width cannot exceed NW. We name a FourShadow configuration by its issue width (IW) and its number of warps per core (NW): (IW-1, NW-4) issues from one warp per cycle on a core of four warps; every part that runs four warps per core states it. The H100 has no $\mathit{NRC}$; each $\mathit{NRC}$ is paired with the \texttt{wgmma.m64nNk16} of equal warp-group tile, $N{=}\mathit{NRC}\,\mathit{NT}/(2\,\mathit{tcM}){=}2\,\mathit{NRC}$ (Eq.~\ref{eq:wg_tile}), whose 128 threads each hold $N/2{=}\mathit{NRC}$ FP32 accumulators~\cite{nvidia2026ptxisa}.
-
-\begin{table}[h]
-\centering
-\caption{FourShadow configurations}
-\label{tab:config}
-\footnotesize
-\setlength{\tabcolsep}{2pt}
-\renewcommand{\arraystretch}{0.95}
-% Two parameter/value pairs per row (251.1 pt of the 252 pt column); "Vortex 3.0" in roman so the right pair fits.
-\begin{tabular}{@{}l l@{\hspace{10pt}}l l@{}}
-\toprule
-Threads/warp (NT) & 4, 8, 16, 32 (\ref{sec:eval_threads}) & Warps/core (NW) & 4, 16 \\
-Issue width (IW) & 1, 2, 4, 8 (\ref{sec:eval_iw}) & Cycles & simulated \\
-Accum.\ regs.\ ($\mathit{NRC}$) & 8, 16, 32 (\ref{sec:eval_nrc}) & Tech.\ node & ASAP7 \\
-FEDP width & $K$, $2K$ (\ref{sec:eval_fedp2k}) & Clock freq. & 1.0 GHz \\
-Warp-level MMA & TCU, dense, 2:4 & Toolchain & VOLT~\cite{10.1145/3771775.3786275}, \\
-Warp-group MMA & WGMMA, RS, SS & & Vortex 3.0 \\
-\bottomrule
-\end{tabular}
-\end{table}
+Table~\ref{tab:config} lists the configurations of the single FourShadow core; parentheses name the part of Section~\ref{sec:eval} that sweeps a value, and $\mathit{NRC}$ is a kernel parameter. A configuration is named by its issue width (IW) and warps per core (NW): (IW-1, NW-4) is an issue width of one on a core of four warps. Memory is the Vortex default (Table~\ref{tab:config}). The H100 pairs each $\mathit{NRC}$ with the \texttt{wgmma.m64nNk16} of equal warp-group tile, $N{=}\mathit{NRC}\,\mathit{NT}/(2\,\mathit{tcM}){=}2\,\mathit{NRC}$ (Eq.~\ref{eq:wg_tile}), whose 128 threads each hold $N/2{=}\mathit{NRC}$ FP32 accumulators~\cite{nvidia2026ptxisa}.
+% Source (memory): Part 4 results/CONFIG_CHOICE.md table "default" (L1 16 KB, 64 B/cycle DRAM behind it), EVAL_DEFAULT_DATA.md section 0 (MEM=default) and item 9.1 (64 B/cycle nominal) [source-derived]; local memory 64 KB in every run (brief, 2026-12-17).
 
 \subsection{Software Configuration}\label{sec:method_sw}
 
 % P:meth-sweeps
-The design-space sweeps run $128\times128\times K$ SGEMM kernels, where $K\in\{128,256,512,1024\}$, change one architectural parameter while holding the rest of the configuration fixed, and compute speedups from total kernel cycles against the baseline configuration each part names in the (IW-N, NW-M) form; the figures show these kernels. \phantomsection\label{sec:large_method}We repeat these sweeps at $256{\times}256{\times}K$ and $512{\times}512{\times}K$ with $K\in\{128,256,512,768,1024,1536\}$, and \phantomsection\label{sec:skinny_method}on skinny GEMMs, tall ($128{\times}n{\times}K$) and wide ($n{\times}128{\times}K$), with $n$ of 16 to 64 and $K$ up to 1536.
-% Source (skinny): 00_doc/vortex-wgdxa2k/results/SKINNY.md sections 1 and 5 (S = 128 family; views t16/t32/t64, w16/w64; K 128-1536; items F1-F11 = every 128x128 sweep but the descriptor load), results/skinny.json.
+The design-space sweeps run $128{\times}128{\times}K$ GEMMs, where $K\in\{128,256,512,1024\}$, change one parameter at a time, except that the issue-width sweep grows the warps per core with it ($\mathit{NW}{=}4\,\mathit{IW}$), and compute speedups from total kernel cycles against the configuration each part names. The kernels are a register-tiled SIMT FP32 kernel without shared memory, a WMMA kernel, dense or 2:4 sparse, that loads its fragments from global memory, and a WGMMA kernel that stages tiles through a four-stage DXA shared-memory ring, asynchronous by default with a synchronous variant.
+% Source (kernels): EVAL_DEFAULT_DATA.md header and roofline-points table: SIMT sgemmx_nosmem (no wide loads), WMMA D1 sgemm_tcu_x, sparse WMMA S3 sgemm_tcu_x_sp, WGMMA sgemm_tcu_wg_pp (-DSTAGES=4; PP_SYNC=1 = synchronous); upstream perf/wgmma ba616b739, toolchain v3.0.1 [source-derived]. The 256/512 and skinny repeats (old tree) are not part of this evaluation and were dropped.
 
 % P:meth-h100
 On the H100 SXM (CUDA 12.4), \texttt{clock64} times an in-kernel region of WMMA and WGMMA microbenchmarks.
