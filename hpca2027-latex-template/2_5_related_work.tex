@@ -42,7 +42,7 @@ Ten-Four~\cite{rout2026tenfouropensourcefuseddot} & Datapath & 4--32 & \ty & -- 
 \begin{figure*}[ht]
     \centering
     \includegraphics[width=\textwidth]{hpca2027-latex-template/fig/fourshadow_uarch_v3.pdf}
-    \caption{FourShadow's complete datapath with Warp-Group and 2:4 Structured Sparsity subsystem extensions to the base Vortex GPGPU Tensor Core Unit.}
+    \caption{FourShadow's complete datapath: the Tensor Core Unit with its Warp-Group Tile Buffer and 2:4 Structured Sparsity subsystems.}
     \label{fig:figure_integration}
 \end{figure*}
 % Sources (primary, read 2026-11-24): Virgo arXiv 2408.12073v2 (ASPLOS'25); CoopWarp HPCA'25 abstract (imec repository; the full
@@ -52,7 +52,7 @@ Ten-Four~\cite{rout2026tenfouropensourcefuseddot} & Datapath & 4--32 & \ty & -- 
 % non-Vortex tensor cores and simulators stay in the Introduction.
 
 % P:rel-prior
-Three lines of work have built matrix units on Vortex (Table~\ref{tab:related_work_comparison}). Virgo~\cite{kim2025virgo} places a Gemmini systolic array in each core cluster, outside the SIMT cores, and runs matrix multiplications as large as the tile of a thread block. CoopWarp~\cite{nada2025cooperative} adds a tensor core to the SIMT core in SimX and lets the warps of a group split $K$ into one shared accumulator buffer. Ten-Four~\cite{rout2026tenfouropensourcefuseddot} is a fused mixed-precision dot-product unit for the Vortex tensor core, and RoadBlock~\cite{rout2026roadblock} extends it to custom microscaling formats.
+Three lines of work have built matrix units on Vortex (Table~\ref{tab:related_work_comparison}). Virgo~\cite{kim2025virgo} places a Gemmini systolic array in each core cluster, outside the SIMT cores, and runs matrix multiplications as large as the tile of a thread block. CoopWarp~\cite{nada2025cooperative} adds a tensor core to the SIMT core in SimX and lets the warps of a group split $K$ into one shared accumulator buffer. Ten-Four~\cite{rout2026tenfouropensourcefuseddot} is a fused mixed-precision dot-product unit for Vortex, and RoadBlock~\cite{rout2026roadblock} extends it to custom microscaling formats.
 % TODO(user): Ten-Four v4 overlap / double-blind -- Ten-Four (arXiv 2512.00053v4) also describes 2:4 resource rows, WGMMA
 % micro-ops and Llama-3.2-1B results of the tensor core it belongs to, and FourShadow's FEDP is Ten-Four (para:datatypes-fedp).
 % Sources: Virgo section 3 (Vortex SIMT cores, Gemmini at the cluster), section 4 ("the indivisible atom of computation is a
@@ -99,5 +99,5 @@ These works add a matrix unit to Vortex without first characterizing why the SIM
 Their tensor cores are also incomplete. Neither Virgo nor CoopWarp has a WGMMA or 2:4 sparsity. Virgo~\cite{kim2025virgo} places its matrix unit outside the SIMT core pipeline, and its core-coupled tensor cores support only 8-thread warps~\cite{ucbbar2025virgo}. Its cycles come from RTL simulation only: the SimX copy in its code models the SIMT core but not the matrix unit~\cite{ucbbar2025virgo}. Its Hopper-style baseline copies Hopper's operand decoupling but not its WGMMA. The baseline reads $A$ and $B$ from shared memory asynchronously~\cite{kim2025virgo}, but each warp issues its own instruction for its own $16{\times}16$ tile~\cite{ucbbar2025virgo, ucbbar2025virgokernels}, so no warpgroup shares an MMA or its $B$ operand, and $A$ never comes from registers. CoopWarp's tensor core exists in the core pipeline only in SimX, and its RTL is a standalone unit that the Vortex RTL does not include.
 
 % P:rel-close
-This paper addresses both limitations. FourShadow derives its tensor core from our characterization of the SIMT-only Vortex core and extends the platform with WGMMA and 2:4 sparsity inside the core pipeline, in both synthesizable RTL and SimX.
+This paper addresses both limitations. FourShadow derives its tensor core from our characterization of the SIMT-only Vortex core and builds it inside the core pipeline with WMMA, WGMMA and 2:4 sparsity, in both synthesizable RTL and SimX.
 % Sources: sec:motivation; Table I FourShadow row. FourShadow's mechanisms and results are not described here (user, 2026-11-24).

@@ -61,10 +61,10 @@ own terms (open, configurable), never as a comparison with NVIDIA (the "independ
   - Cites: —
   - Links: → eval-nt-speedup, eval-nt-area, eval-iw-area, eval-sparse-sym, eval-nrc, eval-fpga-e2e
 - **[intro-contrib]** (contribution list; 2026-12-18 tool-paper reframing, item wording fixed by the user: ISPASS judges tool papers "primarily on their potential to enable and amplify future research"; item 3 rewritten by the user's brief 2026-12-19, at most the old item's 60 words)
-  - Message: Three contributions: (1) a characterization of GEMM on the SIMT-only Vortex core that traces its inefficiency to thread-level compute within the 32 registers of a RISC-V thread; (2) FourShadow itself, WMMA, WGMMA and 2:4 sparsity on both in synthesizable RTL and SimX with threads per warp, issue width and data format as build parameters, the only Vortex tensor core with WGMMA or 2:4 sparsity, or in the core in both RTL and a cycle-level simulator (Table I: Virgo RTL only at cluster level, CoopWarp SimX only, Ten-Four a datapath unit); (3) findings that need RTL area next to SimX cycles: 16 threads per warp maximize WMMA speedup while 32 double the tensor-core area for less (Fig. 9(a)); 2:4 sparsity speeds up asymmetric configurations but leaves symmetric ones close to dense, because a micro-op cannot name a second B register; WGMMA runs real inference workloads 2.04× faster than WMMA in geometric mean.
+  - Message: Three contributions: (1) a characterization of GEMM on the SIMT-only Vortex core that traces its inefficiency to thread-level compute within the 32 registers of a RISC-V thread; (2) FourShadow itself, WMMA, WGMMA and 2:4 sparsity on both in synthesizable RTL and SimX with threads per warp, issue width and data format as build parameters, reusing only Ten-Four's dot-product units, the only Vortex tensor core with WGMMA or 2:4 sparsity, or in the core in both RTL and a cycle-level simulator (Table I: Virgo RTL only at cluster level, CoopWarp SimX only, Ten-Four a datapath unit); (3) findings that need RTL area next to SimX cycles: 16 threads per warp maximize WMMA speedup while 32 double the tensor-core area for less (Fig. 9(a)); 2:4 sparsity speeds up asymmetric configurations but leaves symmetric ones close to dense, because a micro-op cannot name a second B register; WGMMA runs real inference workloads 2.04× faster than WMMA in geometric mean.
   - Floats: Table tab:related_work_comparison (pointer, item 2); unnumbered footnote (2026-12-19, user text: equal contribution of the first three authors + artifact release promise), \footnotetext issued in main.tex right after \maketitle (before the abstract) so it sits at the foot of page 1, left column (not a float; no longer anchored in this paragraph)
   - Numbers: 2.04× ← eval-e2e (also in intro-findings, abstract, concl)
-  - Cites: —
+  - Cites: rout2026tenfouropensourcefuseddot (item 2, FEDP reuse)
   - Links: → sec:motivation (mot-work-per-instr, mot-register-budget, mot-common-cause); → sec:design, rel-prior / Table I; → eval-nt-speedup, eval-nt-area (Fig. 9(a)), eval-sparse-sym, design-sp-sym, eval-e2e
 
 ## II. Background  (hpca2027-latex-template/2_background.tex)
@@ -231,7 +231,7 @@ widens, Llama-3.2-1B prefill 10.18× / 12.39×) remains printed in Sections I an
 and 2:4 rows of the tensor core it belongs to), and anything about CoopWarp beyond its abstract and its artifact repository.
 
 - **[rel-prior]** (section opener, no head)
-  - Message: Three lines of work have built matrix units on Vortex: Virgo a cluster-level Gemmini array, CoopWarp a tensor core in the SIMT core (SimX) whose warps share an accumulator buffer, and Ten-Four (extended by RoadBlock) a fused dot-product unit for the Vortex tensor core.
+  - Message: Three lines of work have built matrix units on Vortex: Virgo a cluster-level Gemmini array, CoopWarp a tensor core in the SIMT core (SimX) whose warps share an accumulator buffer, and Ten-Four (extended by RoadBlock) a fused dot-product unit for Vortex.
   - Floats: Table tab:related_work_comparison (first cite in this section; the Introduction points here)
   - Numbers: —
   - Sources: [V] §3 (Gemmini at the cluster, outside the SIMT cores), §4 (threadblock-level atom); [CW] abstract (tensor core integrated in Vortex, cooperative warp execution); [CWR] `cooperative_kernel.cpp:80-91`, `sim/simx/tensor_core.cpp` [source-derived]; [TF] abstract, §3.2; [RB] abstract, §1–2
@@ -252,7 +252,7 @@ and 2:4 rows of the tensor core it belongs to), and anything about CoopWarp beyo
   - Cites: kim2025virgo, ucbbar2025virgo, ucbbar2025virgokernels, nada2025cooperative
   - Links: ← rel-limit-motivation; → rel-close
 - **[rel-close]** (closing, no head)
-  - Message: This paper addresses both limitations: FourShadow derives its tensor core from the characterization of the SIMT-only core in Section III and extends the platform with warp-group MMA and 2:4 sparsity in the core pipeline, in both RTL and SimX.
+  - Message: This paper addresses both limitations: FourShadow derives its tensor core from the characterization of the SIMT-only core in Section III and builds it inside the core pipeline with WMMA, warp-group MMA and 2:4 sparsity, in both RTL and SimX.
   - Floats: Table tab:related_work_comparison (FourShadow row)
   - Numbers: —
   - Sources: sec:motivation; Table I FourShadow row (Level Core, RTL ✓, Cycle sim. ✓, Warp-group MMA ✓, 2:4 ✓)
@@ -263,23 +263,23 @@ and 2:4 rows of the tensor core it belongs to), and anything about CoopWarp beyo
 Captured 2026-11-29 from the source, then changed (user via main): V-G "Programming Model" and its figure (fig:sw_integrationv4,
 Fig. 6; PDF stays in fig/) removed with its paragraphs (exposed primitives, metadata packing, operand and metadata delivery, tile
 stride) and the commented-out ISA table and encoding text; the tile-stride fact moved into design-wg-buffers as one sentence; the
-roadmap now ends at sec:design_sparse; 2026-12-17 (user): Overview first (V-A), then Base Tensor Core (V-B), Issue Width (V-C), Shared Memory and DXA (V-D), Warp-group (V-E), Sparse (V-F), design text only reordered; the overview no longer points to a programming model; the sparse-B reason stays inline; 2026-12-19 (user): V-A Overview removed, its paragraph merged into design-roadmap, so Base Tensor Core is V-A … Sparse V-E
+roadmap now ends at sec:design_sparse; 2026-12-17 (user): Overview first (V-A), then Base Tensor Core (V-B), Issue Width (V-C), Shared Memory and DXA (V-D), Warp-group (V-E), Sparse (V-F), design text only reordered; the overview no longer points to a programming model; the sparse-B reason stays inline; 2026-12-19 (user): V-A Overview removed, its paragraph merged into design-roadmap, so Base Tensor Core is V-A … Sparse V-E; 2026-12-19 (user): FourShadow is the whole tensor core of the Vortex SIMT core (WMMA, warp-group and sparse tensor cores), only its FEDP units come from Ten-Four, so V-A is renamed "WMMA Tensor Core" and "base tensor core" is retired
 ("the four registers a micro-op names", spelled out as A, B, C, D in design-sp-sym).
 
 - **[design-roadmap]** (section opener, no head; absorbed the former design-overview paragraph and its V-A "Overview of FourShadow" subsection, user 2026-12-19)
-  - Message: FourShadow extends the base tensor core of each Vortex core with the warp-group tensor core, which reads its operands from shared memory through the Warp-Group Tile Buffer Subsystem, and the sparse tensor core, which adds 2:4 sparsity, both shown in the datapath figure; the section describes the base tensor core and its concepts, then the issue width with warpgroups and shared memory, then the two components.
+  - Message: FourShadow is the tensor core of each Vortex SIMT core, with three parts shown in the datapath figure: the WMMA tensor core, the warp-group tensor core, which reads its operands from shared memory through the Warp-Group Tile Buffer Subsystem, and the sparse tensor core with 2:4 sparsity; only its fused dot-product (FEDP) units come from prior work (Ten-Four; FEDP is defined here); the section describes the WMMA tensor core and its concepts, then the issue width with warpgroups and shared memory, then the other two parts.
   - Floats: Fig. fig:figure_integration (figure*, source at the start of Section IV, 2_5_related_work.tex)
   - Numbers: —
-  - Cites: —
+  - Cites: rout2026tenfouropensourcefuseddot (FEDP units; also design-tcu-fedp)
   - Links: → sec:bg_tcu … sec:bg_smem, sec:design_wgmma … sec:design_sparse, design-wg-*, design-sp-*
-- **[design-tcu-unit]** (V-A "Base Tensor Core", `sec:bg_tcu`)
-  - Message: The base tensor core is the TCU, a functional unit in each core's execute stage that shares the core's front end, register file, shared memory and caches and executes WMMA.
+- **[design-tcu-unit]** (V-A "WMMA Tensor Core", `sec:bg_tcu`)
+  - Message: The WMMA tensor core executes WMMA in the TCU, a functional unit in each core's execute stage that shares the core's front end, register file, shared memory and caches (the TCU also holds the warp-group and sparse parts; TCU area in VI-C/VII covers them).
   - Floats: fig:figure_integration (cited)
   - Numbers: —
   - Cites: —
   - Links: → design-roadmap
 - **[design-tcu-wmma]**
-  - Message: WMMA computes D = AB + C on a grid of FEDP units, each computing one output element (Eq. eq:fedp).
+  - Message: WMMA computes D = AB + C on a grid of FEDP units (acronym defined in design-roadmap), each computing one output element (Eq. eq:fedp).
   - Floats: —
   - Numbers: —
   - Cites: —
@@ -291,7 +291,7 @@ roadmap now ends at sec:design_sparse; 2026-12-17 (user): Overview first (V-A), 
   - Cites: —
   - Links: → eval-nt-block (Block equations)
 - **[design-tcu-regmap]** "Matrix-Register Mapping:"
-  - Message: The base tensor core uses 24 of the 32 floating-point registers, eight each for A, B and C/D, and a tile is what one WMMA covers within that budget.
+  - Message: The WMMA tensor core uses 24 of the 32 floating-point registers, eight each for A, B and C/D, and a tile is what one WMMA covers within that budget.
   - Floats: Fig. fig:figure_register_mapping (first cite)
   - Numbers: 32 registers, NR = 8, 8×8×8 (NT 8) and 8×4×4 (NT 4) tiles
   - Cites: —

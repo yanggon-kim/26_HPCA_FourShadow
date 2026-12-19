@@ -2,17 +2,17 @@
 \label{sec:design}
 
 % P:design-roadmap
-FourShadow extends the base tensor core of each Vortex core with two components, shown in the complete datapath of Fig.~\ref{fig:figure_integration}: the warp-group tensor core reads its operands from shared memory through the Warp-Group Tile Buffer Subsystem, and the sparse tensor core adds 2:4 structured sparsity. This section first describes the base tensor core and the concepts it depends on, then the issue width with its warpgroups and shared memory, and finally the two components.
+FourShadow is the tensor core of each Vortex SIMT core: a WMMA tensor core, a warp-group tensor core that reads its operands from shared memory through the Warp-Group Tile Buffer Subsystem, and a sparse tensor core with 2:4 structured sparsity (Fig.~\ref{fig:figure_integration}). Only its fused dot-product (FEDP) units come from prior work~\cite{rout2026tenfouropensourcefuseddot}. This section first describes the WMMA tensor core and the concepts it depends on, then the issue width with its warpgroups and shared memory, and finally the other two parts.
 
-\subsection{Base Tensor Core}
+\subsection{WMMA Tensor Core}
 \label{sec:bg_tcu}
 
 
 % P:design-tcu-unit
-The base tensor core is the Tensor Core Unit (TCU), a functional unit in the execute stage of each core beside the ALU, FPU, LSU and SFU (Fig.~\ref{fig:figure_integration}). It shares the core's front end, register file, shared memory and caches with those units, and it executes the WMMA instruction.
+The WMMA tensor core executes the WMMA instruction in the Tensor Core Unit (TCU), a functional unit in the execute stage of each core beside the ALU, FPU, LSU and SFU (Fig.~\ref{fig:figure_integration}). The TCU shares the core's front end, register file, shared memory and caches with those units.
 
 % P:design-tcu-wmma
-WMMA computes $D = AB + C$, where $A$ is an $M{\times}K$ matrix, $B$ is a $K{\times}N$ matrix, and $C$ and $D$ are $M{\times}N$ matrices. The TCU's compute engine consists of a grid of Fused Dot Product (FEDP) units, each of which computes one output element:
+WMMA computes $D = AB + C$, where $A$ is an $M{\times}K$ matrix, $B$ is a $K{\times}N$ matrix, and $C$ and $D$ are $M{\times}N$ matrices. The TCU's compute engine consists of a grid of FEDP units, each of which computes one output element:
 \begin{equation}
 \label{eq:fedp}
 D_{m,n} =
@@ -28,7 +28,7 @@ Figure~\ref{fig:tiling_equations} derives the tile dimensions, block dimensions,
 
 % P:design-tcu-regmap
 \textbf{Matrix-Register Mapping:}
-Vortex's RV32 ISA provides 32 floating-point registers per thread. The base tensor core uses 24 of them, $\mathit{NR}{=}8$ each for matrices $A$, $B$ and the accumulator $C/D$. A register holds $\mathit{NT}$ 32-bit entries, so each matrix has a budget of $\mathit{NT}{\times}\mathit{NR}$ words. A \emph{tile} is the part of each matrix that one WMMA instruction covers within this budget (the Tile equations of Fig.~\ref{fig:tiling_equations}). Panels (a) and (b) of Fig.~\ref{fig:figure_register_mapping} show in green how the eight registers of each matrix cover the $8{\times}8{\times}8$ tile ($M{\times}N{\times}K$) of $\mathit{NT}{=}8$ and the $8{\times}4{\times}4$ tile of $\mathit{NT}{=}4$. A 32-bit entry packs two 16-bit or four 8-bit inputs, so a tile covers that many times more elements of $K$ ($\mathit{tileK}$, the last Tile equation).
+Vortex's RV32 ISA provides 32 floating-point registers per thread. The WMMA tensor core uses 24 of them, $\mathit{NR}{=}8$ each for matrices $A$, $B$ and the accumulator $C/D$. A register holds $\mathit{NT}$ 32-bit entries, so each matrix has a budget of $\mathit{NT}{\times}\mathit{NR}$ words. A \emph{tile} is the part of each matrix that one WMMA instruction covers within this budget (the Tile equations of Fig.~\ref{fig:tiling_equations}). Panels (a) and (b) of Fig.~\ref{fig:figure_register_mapping} show in green how the eight registers of each matrix cover the $8{\times}8{\times}8$ tile ($M{\times}N{\times}K$) of $\mathit{NT}{=}8$ and the $8{\times}4{\times}4$ tile of $\mathit{NT}{=}4$. A 32-bit entry packs two 16-bit or four 8-bit inputs, so a tile covers that many times more elements of $K$ ($\mathit{tileK}$, the last Tile equation).
 
 % float placed late, [t]: the source is met in the left column of page 5, so Fig. 3 renders at the top of that column; Fig. 4
 % (source in V-D) takes the right column (user, 2026-12-18: Figs. 3 and 4 on page 5)
@@ -131,7 +131,7 @@ m_{\mathrm{steps}} = 2,\\
 k_{\mathrm{steps}} = \tfrac{2\,\mathit{tcK}}{\mathit{fedpK}}.
 \end{aligned}
 \end{equation}
-$\mathit{NRC}{=}8$ is the accumulator count of the base tensor core. The micro-ops run with $k$ outermost, then $n$, then $m$ innermost, and micro-op $(m,n)$ accumulates into register \texttt{f}$(2n{+}m)$. For $\mathit{NT}{=}32$, $\mathit{IW}{=}4$ and FP16 inputs, the warpgroup tile ($M{\times}N{\times}K$) is $64{\times}16{\times}16$ with 16 micro-ops per warp at $\mathit{NRC}{=}8$, and $64{\times}64{\times}16$ with 64 at $\mathit{NRC}{=}32$.
+$\mathit{NRC}{=}8$ is the accumulator count of the WMMA tensor core. The micro-ops run with $k$ outermost, then $n$, then $m$ innermost, and micro-op $(m,n)$ accumulates into register \texttt{f}$(2n{+}m)$. For $\mathit{NT}{=}32$, $\mathit{IW}{=}4$ and FP16 inputs, the warpgroup tile ($M{\times}N{\times}K$) is $64{\times}16{\times}16$ with 16 micro-ops per warp at $\mathit{NRC}{=}8$, and $64{\times}64{\times}16$ with 64 at $\mathit{NRC}{=}32$.
 
 % Fig. 6 (wgmma_operation): redrawn 2026-12-18 for async WGMMA (fig/src/wgmma_operation.py); renders at the top of p. 6, left column.
 \begin{figure}[t]
