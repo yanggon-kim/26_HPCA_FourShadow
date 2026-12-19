@@ -26,7 +26,6 @@ The 16-thread peak is a WMMA result. A stream of back-to-back WGMMAs at (IW-4, N
 % P:eval-nt-area
 In ASAP7, the TCU grows by 1.95$\times$, 3.43$\times$ and 2.00$\times$ from 4 to 8, 16 and 32 threads per warp, at 16 warps and $\mathit{IW}{=}1$ (Fig.~\ref{fig:asic_area}(a), Section~\ref{sec:eval_asic}): each step doubles the FEDP units, and the step from 8 to 16 threads also doubles each unit's dot product. The BF16 speedup of Fig.~\ref{fig:threads_sweep}(a) follows only the latter: it falls by 8--17\% from 4 to 8 threads, rises by 1.65--1.96$\times$ at 16, and falls by 15--30\% at 32 while the TCU doubles to 91.7\,k$\mu$m$^2$. Thirty-two threads thus spend twice the TCU area of 16 for less speedup.
 % Source: fig/src/asic_runs.csv (E1-NT4..NT32 tcu_um2 6852 / 13384 / 45972 / 91747) [area untouched]; BF16 speedups from fig:threads_sweep(a): Part 4 results/EVAL_DEFAULT_DATA.md items 6.8-6.10, eval_default.json fig6a (ba616b739, v3.0.1, default memory) [derived].
-% TODO(fig8): fig:asic_area(a) still plots the earlier BF16 speedups; its owner redraws it from eval_default.json fig6a.
 
 \begin{figure}[t]
     \centering
@@ -47,7 +46,6 @@ Fig.~\ref{fig:iw_sweep}(b) normalizes BF16 WGMMA at each issue width to an issue
 % P:eval-iw-area
 Synthesized alone at 16 threads per warp, the TCU grows almost linearly in area with the issue width (Fig.~\ref{fig:asic_area}(b)), from 58.6 to 115.6 and 230.6\,k$\mu$m$^2$ at $\mathit{IW}{=}1$, 2 and 4, and to an estimated 455--462\,k$\mu$m$^2$ at $\mathit{IW}{=}8$. An issue width of eight thus doubles the TCU of four for only 1.42--1.48$\times$ more speed at 16 threads, so $\mathit{IW}{=}4$ is the practical optimum.
 % Source: fig/src/asic_area_speedup.py (b) (= asic_iw.py; standalone-TCU ASAP7 synthesis at NT 16; IW 8 projected from IW <= 4). The speedups of fig:asic_area(b) are not printed. IW 8 over IW 4 at NT 16: 1.42-1.48x (eval_default.json fig6b, 16|K [2]/[1]) [derived].
-% TODO(fig8): fig:asic_area(b) still plots the earlier WGMMA issue-width speedups; its owner redraws it from eval_default.json fig6b.
 
 \subsubsection{Sparse Tensor Cores}\label{sec:eval_sparse_sym}
 % P:eval-sparse-sym
@@ -68,9 +66,9 @@ counts, which confirms the sparse datapath.
     \centering
     \includegraphics[width=\columnwidth]
     {hpca2027-latex-template/fig/asic_area_speedup.pdf}
-    \caption{Speedup against TCU area: (a)~BF16 SGEMM over scalar FP32
-    across threads per warp; (b)~WGMMA over $\mathit{IW}{=}1$ across issue
-    widths.}
+    \caption{Speedup against TCU area: (a)~BF16 WMMA over SIMT
+    across threads per warp; (b)~BF16 WGMMA over $\mathit{IW}{=}1$ at
+    $\mathit{NT}{=}32$, one tensor block per issue slot.}
     \label{fig:asic_area}
 \end{figure}
 
