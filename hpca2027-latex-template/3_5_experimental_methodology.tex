@@ -7,7 +7,7 @@ FourShadow is implemented in Vortex~\cite{vortex}, and its performance is measur
 \subsection{Hardware Configuration}\label{sec:method_hw}
 
 % P:meth-config
-Table~\ref{tab:config} lists the configurations of the single FourShadow core; parentheses name the part of Section~\ref{sec:eval} that sweeps a value, and $\mathit{NRC}$ is a kernel parameter. A configuration is named by its issue width (IW) and warps per core (NW): (IW-1, NW-4) is an issue width of one on a core of four warps. Memory is the Vortex default (Table~\ref{tab:config}).
+Table~\ref{tab:config} lists the configurations of the single FourShadow core; parentheses name the subsection that sweeps a value, and $\mathit{NRC}$ is a kernel parameter. A configuration is named by its issue width (IW) and warps per core (NW): (IW-1, NW-4) is an issue width of one on a core of four warps. Memory is the Vortex default (Table~\ref{tab:config}).
 % Source (memory): Part 4 results/CONFIG_CHOICE.md table "default" (L1 16 KB, 64 B/cycle DRAM behind it), EVAL_DEFAULT_DATA.md section 0 (MEM=default) and item 9.1 (64 B/cycle nominal) [source-derived]; local memory 64 KB in every run (brief, 2026-12-17).
 
 \subsection{Software Configuration}\label{sec:method_sw}

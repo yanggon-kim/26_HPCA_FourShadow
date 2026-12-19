@@ -24,7 +24,7 @@ The 16-thread peak is a WMMA result. A stream of back-to-back WGMMAs at (IW-4, N
 % Source: EVAL_DEFAULT_DATA.md item 7.1 (stream, SS 32: 1.59 / 2.69 / 3.18 at NT 8 / 16 / 32; run evaldef-stream-20261217) [measured].
 
 % P:eval-nt-area
-In ASAP7, the TCU grows by 1.98$\times$, 3.40$\times$ and 1.99$\times$ from 4 to 8, 16 and 32 threads per warp, at 16 warps and $\mathit{IW}{=}1$ (Fig.~\ref{fig:asic_area}(a), Section~\ref{sec:eval_asic}): each step doubles the FEDP units, and the step from 8 to 16 threads also doubles each unit's dot product. The BF16 speedup of Fig.~\ref{fig:threads_sweep}(a) follows only the latter: it falls by 8--17\% from 4 to 8 threads, rises by 1.65--1.96$\times$ at 16, and falls by 15--30\% at 32 while the TCU doubles to 100.8\,k$\mu$m$^2$. Thirty-two threads thus spend twice the TCU area of 16 for less speedup.
+In ASAP7, the TCU grows by 1.98$\times$, 3.40$\times$ and 1.99$\times$ from 4 to 8, 16 and 32 threads per warp, at 16 warps and $\mathit{IW}{=}1$ (Fig.~\ref{fig:asic_area}(a)): each step doubles the FEDP units, and the step from 8 to 16 threads also doubles each unit's dot product. The BF16 speedup of Fig.~\ref{fig:threads_sweep}(a) follows only the latter: it falls by 8--17\% from 4 to 8 threads, rises by 1.65--1.96$\times$ at 16, and falls by 15--30\% at 32 while the TCU doubles to 100.8\,k$\mu$m$^2$. Thirty-two threads thus spend twice the TCU area of 16 for less speedup.
 % Source: fig/src/fourshadow_asic_expt1.csv (Synopsys DC, E1-NT4..NT32 total_cell_area_um2 7527 / 14874 / 50566 / 100770); BF16 speedups from fig:threads_sweep(a): Part 4 results/EVAL_DEFAULT_DATA.md items 6.8-6.10, eval_default.json fig6a (ba616b739, v3.0.1, default memory) [derived].
 
 \begin{figure}[t]
@@ -53,7 +53,7 @@ Fig.~\ref{fig:wg_nt_sparse}(b) and leaves symmetric layouts close
 to dense: the 8- and 32-thread cells span 1.26--1.86$\times$, the
 symmetric 4- and 16-thread cells 0.83--1.01$\times$.
 An asymmetric micro-op fits the doubled block of $B$ in its one
-$B$ register (Section~\ref{sec:design_sparse}), so the micro-ops halve
+$B$ register, so the micro-ops halve
 with every FEDP unit active. A symmetric micro-op cannot name a second
 $B$ register and runs half the FEDP units at the dense micro-op
 count, and 3--6\% extra metadata instructions hold the 4-thread
@@ -119,7 +119,7 @@ More accumulator registers cut the cycles of a long-$K$ GEMM (Fig.~\ref{fig:nrc_
 
 \subsubsection{Area Cost of the Tensor-Core Extensions}
 % P:eval-ext-area
-At 32 threads per warp, the WMMA-only TCU is 100,770\,$\mu$m$^2$ and draws 193.9\,mW (Section~\ref{sec:eval_asic}); each extension adds the following:
+At 32 threads per warp, the WMMA-only TCU is 100,770\,$\mu$m$^2$ and draws 193.9\,mW; each extension adds the following:
 \begin{itemize}
     \item \textbf{2:4 sparsity} adds 17,902\,$\mu$m$^2$ (17.8\%) and 21.8\% power, of which the metadata storage and the gather logic that selects the kept $B$ values are 16,790\,$\mu$m$^2$.
     \item \textbf{WGMMA} adds 2,938\,$\mu$m$^2$ (2.9\%) and 0.6\% power, of which the tile buffers and their control are 2,685\,$\mu$m$^2$.

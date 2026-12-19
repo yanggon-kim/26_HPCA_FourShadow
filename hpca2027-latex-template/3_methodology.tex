@@ -2,13 +2,13 @@
 \label{sec:design}
 
 % P:design-roadmap
-This section first gives an overview of FourShadow (Section~\ref{sec:design_overview}). It then describes the base tensor core that FourShadow extends and the concepts it depends on, the issue width with its warpgroups and shared memory (Sections~\ref{sec:bg_tcu}--\ref{sec:bg_smem}), and finally FourShadow's two components (Sections~\ref{sec:design_wgmma}--\ref{sec:design_sparse}).
+This section first gives an overview of FourShadow. It then describes the base tensor core that FourShadow extends and the concepts it depends on, the issue width with its warpgroups and shared memory, and finally FourShadow's two components.
 
 \subsection{Overview of FourShadow}
 \label{sec:design_overview}
 
 % P:design-overview
-FourShadow extends the base tensor core of each Vortex core (Section~\ref{sec:bg_tcu}) with two components, shown in the complete datapath of Figure~\ref{fig:figure_integration}. The warp-group tensor core (Section~\ref{sec:design_wgmma}) reads its operands from shared memory through the Warp-Group Tile Buffer Subsystem, and the sparse tensor core (Section~\ref{sec:design_sparse}) adds 2:4 structured sparsity.
+FourShadow extends the base tensor core of each Vortex core with two components, shown in the complete datapath of Figure~\ref{fig:figure_integration}. The warp-group tensor core reads its operands from shared memory through the Warp-Group Tile Buffer Subsystem, and the sparse tensor core adds 2:4 structured sparsity.
 
 \subsection{Base Tensor Core}
 \label{sec:bg_tcu}
@@ -90,6 +90,14 @@ A \emph{block} is the part of a tile that one \emph{micro-op} computes on the $\
 The \emph{steps} count blocks per tile along each dimension. For $\mathit{NT}{=}8$, the $8{\times}8{\times}8$ tile and $4{\times}2{\times}2$ block yield $(m_{\mathrm{steps}},n_{\mathrm{steps}},k_{\mathrm{steps}})=(2,4,4)$, requiring 32 micro-ops. These execute with $n$ innermost, $m$ in the middle and $k$ outermost (Figure~\ref{fig:tiling_equations}); $\mathit{NT}{=}4$ requires 16 micro-ops.
 
 
+% float placed after Fig. 4 so it takes the top of the next column, beside Fig. 4 and near its first citation (P:design-tcu-regmap)
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth,trim=19 9 13 10,clip]{hpca2027-latex-template/fig/tcu_matrix_register_mapping_sparse_v4_ab_noframe.pdf}
+    \caption{Matrix-to-register mapping and tiling for (a) 8-thread and (b) 4-thread configurations (green: dense, red: sparse).}
+    \label{fig:figure_register_mapping}
+\end{figure}
+
 % P:design-tcu-fedp
 \textbf{FEDP Microarchitecture \& Datatypes:}\label{para:datatypes-fedp} The FEDP unit is Ten-Four~\cite{rout2026tenfouropensourcefuseddot}, a four-stage, four-cycle implementation that multiplies, aligns, accumulates, and then normalizes and rounds dot-product results. It multiplies TF32, FP16, BF16, FP8 (E4M3), BF8 (E5M2), INT8 and INT4 inputs and accumulates in FP32 or INT32; each input format is enabled or disabled at compile time.
 
@@ -102,7 +110,7 @@ The issue width is the number of warps from which a core issues an instruction i
 
 % P:design-iw-blocks
 The tensor core scales with the issue width: each issue slot has one \emph{tensor block} (an $\mathit{NT}$-unit FEDP grid), a hardware unit distinct from the matrix \emph{block} computed by a micro-op.
- The warps that issue together, one from each slot, form a \emph{warpgroup}; the size of a warpgroup therefore equals the issue width, and the tensor blocks of a core can serve all warps of one warpgroup in the same cycle. On NVIDIA GPUs a warp has 32 threads and a warp group has four warps~\cite{luo2025dissectingnvidiahopperarchitecture}; that point corresponds to $\mathit{NT}{=}32$ and an issue width of four here. The instruction that makes the warps of a warpgroup cooperate on one matrix operation is part of our design (Section~\ref{sec:design_wgmma}).
+ The warps that issue together, one from each slot, form a \emph{warpgroup}; the size of a warpgroup therefore equals the issue width, and the tensor blocks of a core can serve all warps of one warpgroup in the same cycle. On NVIDIA GPUs a warp has 32 threads and a warp group has four warps~\cite{luo2025dissectingnvidiahopperarchitecture}; that point corresponds to $\mathit{NT}{=}32$ and an issue width of four here. The instruction that makes the warps of a warpgroup cooperate on one matrix operation is part of our design.
 
 \subsection{Shared Memory and DXA}
 \label{sec:bg_smem}
@@ -110,17 +118,8 @@ The tensor core scales with the issue width: each issue slot has one \emph{tenso
 % P:design-smem-banks
 Shared memory is a scratchpad private to each core and shared by the warps that run on it. It is divided into $\mathit{NT}$ banks, one per thread of a warp, and consecutive words fall into consecutive banks, so the $\mathit{NT}$ threads of a warp read or write $\mathit{NT}$ consecutive words through $\mathit{NT}$ different banks. Each bank holds 2\,KB with a floor of 8\,KB for the whole memory, which gives 8, 16, 32 and 64\,KB for $\mathit{NT}$ of 4, 8, 16 and 32.
 
-% float placed late: the source is met in the right column of page 5, so Fig. 4 renders at the top of that column, opposite
-% Fig. 3 (user, 2026-12-18: Figs. 3 and 4 on page 5)
-\begin{figure}[ht]
-    \centering
-    \includegraphics[width=\columnwidth,trim=19 9 13 10,clip]{hpca2027-latex-template/fig/tcu_matrix_register_mapping_sparse_v4_ab_noframe.pdf}
-    \caption{Matrix-to-register mapping and tiling for (a) 8-thread and (b) 4-thread configurations (green: dense, red: sparse).}
-    \label{fig:figure_register_mapping}
-\end{figure}
-
 % P:design-smem-dxa
-A kernel fills shared memory from global memory either with ordinary per-thread loads and stores or through DXA. DXA is Vortex's counterpart of the Tensor Memory Accelerator of NVIDIA Hopper~\cite{nvidia2022hopper}: a warp issues one instruction that names a pre-programmed descriptor of a tile, and an engine shared by the cores of a socket copies that tile from global memory into shared memory asynchronously while the warp continues with other work. The warp-group tensor core of Section~\ref{sec:design_wgmma} reads its operands from shared memory.
+A kernel fills shared memory from global memory either with ordinary per-thread loads and stores or through DXA. DXA is Vortex's counterpart of the Tensor Memory Accelerator of NVIDIA Hopper~\cite{nvidia2022hopper}: a warp issues one instruction that names a pre-programmed descriptor of a tile, and an engine shared by the cores of a socket copies that tile from global memory into shared memory asynchronously while the warp continues with other work. The warp-group tensor core reads its operands from shared memory.
 
 \subsection{Warp-group Tensor Core}\label{sec:design_wgmma}
 
@@ -150,7 +149,7 @@ $\mathit{NRC}{=}8$ is the accumulator count of the base tensor core. The micro-o
 \end{figure}
 
 % P:design-wg-operands
-\textbf{Operands and descriptors.} Operand $B$ always comes from shared memory. Operand $A$ comes from shared memory in shared-memory/shared-memory (SS) mode and from four registers, \texttt{f24}--\texttt{f27}, in register/shared-memory (RS) mode. A shared-memory operand is named by a 32-bit descriptor: a 16-bit byte offset from the base of shared memory and a 16-bit row stride. A stride of zero selects the block-major layout, in which the tile is stored as the blocks that the micro-ops consume (Fig.~\ref{fig:wgmma_operation}(a)); a non-zero stride selects a row-major layout for $A$ and a K-major layout for $B$, from which the tile buffer gathers a block row by row. Software places the two descriptors in integer registers \texttt{x10} and \texttt{x11}, and each tensor block latches them at the first compute micro-op of the instruction. The accumulators occupy \texttt{f0} to \texttt{f}$(\mathit{NRC}{-}1)$, so $\mathit{NRC}{=}32$ fills the floating-point register file and is available in SS mode only; RS mode supports $\mathit{NRC}\le 16$. The kernel stages the tiles into shared memory with ordinary loads and stores or with DXA (Section~\ref{sec:bg_smem}), whose row-major output the non-zero-stride layout reads.
+\textbf{Operands and descriptors.} Operand $B$ always comes from shared memory. Operand $A$ comes from shared memory in shared-memory/shared-memory (SS) mode and from four registers, \texttt{f24}--\texttt{f27}, in register/shared-memory (RS) mode. A shared-memory operand is named by a 32-bit descriptor: a 16-bit byte offset from the base of shared memory and a 16-bit row stride. A stride of zero selects the block-major layout, in which the tile is stored as the blocks that the micro-ops consume (Fig.~\ref{fig:wgmma_operation}(a)); a non-zero stride selects a row-major layout for $A$ and a K-major layout for $B$, from which the tile buffer gathers a block row by row. Software places the two descriptors in integer registers \texttt{x10} and \texttt{x11}, and each tensor block latches them at the first compute micro-op of the instruction. The accumulators occupy \texttt{f0} to \texttt{f}$(\mathit{NRC}{-}1)$, so $\mathit{NRC}{=}32$ fills the floating-point register file and is available in SS mode only; RS mode supports $\mathit{NRC}\le 16$. The kernel stages the tiles into shared memory with ordinary loads and stores or with DXA, whose row-major output the non-zero-stride layout reads.
 
 % P:design-wg-buffers
 \textbf{Tile buffers and the shared-memory port.} Each tensor block has a private $A$ buffer that holds one $K$ stripe of its warp's tile, both $m$ blocks, and one $B$ buffer is shared by all tensor blocks: it holds the bank row that contains the $B$ block of the current $(k,n)$ and broadcasts it (Fig.~\ref{fig:wgmma_operation}(b)). The F and H rows of Fig.~\ref{fig:wgmma_operation}(c) give the fetch pattern: the $A$ buffer refills at every new $k$ and at the first compute micro-op of every instruction, because the kernel rewrites the tile in place under an unchanged descriptor, and one $B$ refill serves both $m$ micro-ops of all $\mathit{IW}$ blocks, eight tensor operations for $\mathit{IW}{=}4$, as long as the blocks request the same $(k,n)$. The simulated runs of Section~\ref{sec:eval_wgmma} realize this sharing: the shared-memory reads of an SS step amount to one $B$ tile per warpgroup, 1.00 at an issue width of four. The $\mathit{IW}{+}1$ buffers share, through a fixed-priority arbiter (the SMEM Read Arbiter of Figure~\ref{fig:figure_integration}), one port that reads a full bank row of $\mathit{NT}$ words per request. This port is the direct-access port of shared memory that DXA writes through, and it has priority over the load/store unit at every bank. Each warp's section of $A$ is padded to a whole bank row, so the section of warp $w{+}1$ starts on a fresh bank row and a one-row fetch of an $A$ buffer never reaches into the section of warp $w$.
@@ -205,7 +204,7 @@ DRAM & \multicolumn{3}{l@{}}{HBM2, 2 channels $\times$ 16\,B at 800\,MT/s, 64\,B
 \textbf{Sparse Metadata Flow.} Before sparse execution the kernel calls \texttt{load\_sp\_metadata}, which emits one warp-level instruction, \texttt{TCU\_LD}: each lane contributes one 32-bit metadata word, and a warp-level address generation unit (AGU) issues the load as an ordinary load/store request. The request is routed by its address like any other load, to global or to shared memory; our sparse kernels keep the metadata in global memory. The returned words are written to the metadata SRAM of every tensor block, indexed by warp, and a micro-op reads the part selected by its $m$ and $k$ steps, so any tensor block can run that warp's sparse micro-ops. In the RTL the scoreboard orders the two operations: the decoder marks the metadata load as the writer of a reserved per-warp scoreboard bit and every sparse MMA as a reader of it, and the bit is released by the writeback of the load, which the AGU raises in the cycle it writes the SRAM, so a sparse MMA issues only after its metadata is written, without a software-visible fence.
 
 % P:design-sp-asym
-\textbf{Asymmetric vs.\ Symmetric Configurations.} The halved $K$ steps halve the micro-ops of a sparse WMMA only in the asymmetric configurations of Section~\ref{sec:bg_tcu} ($\mathit{NT}{\in}\{2,8,32\}$), a consequence of the four registers a micro-op names. A sparse micro-op needs twice the $B$ of a dense one (the red ``$\times$2 col candidates'' of Figure~\ref{fig:figure_register_mapping}). In the asymmetric case, panel~(a) with $\mathit{NT}{=}8$, a dense block of $B$ occupies half a register, so the doubled block fits in the one $B$ register that the micro-op already reads (red \texttt{reg0}). In the red annotations, $\mathit{xtileK}$ halves from 8 to 4 and $k_{\mathrm{steps}}$ from 4 to 2, so the micro-ops halve from 32 to 16 with every FEDP unit active.
+\textbf{Asymmetric vs.\ Symmetric Configurations.} The halved $K$ steps halve the micro-ops of a sparse WMMA only in the asymmetric configurations ($\mathit{NT}{\in}\{2,8,32\}$), a consequence of the four registers a micro-op names. A sparse micro-op needs twice the $B$ of a dense one (the red ``$\times$2 col candidates'' of Figure~\ref{fig:figure_register_mapping}). In the asymmetric case, panel~(a) with $\mathit{NT}{=}8$, a dense block of $B$ occupies half a register, so the doubled block fits in the one $B$ register that the micro-op already reads (red \texttt{reg0}). In the red annotations, $\mathit{xtileK}$ halves from 8 to 4 and $k_{\mathrm{steps}}$ from 4 to 2, so the micro-ops halve from 32 to 16 with every FEDP unit active.
 
 % P:design-sp-sym
 In the symmetric case, panel~(b) with $\mathit{NT}{=}4$, a dense block of $B$, $\mathit{tcK}{\times}\mathit{tcN} = 2{\times}2$ words, already fills a register, and the doubled block would need a second $B$ register, which a micro-op cannot name: its four register fields hold $A$, $B$, $C$ and $D$. The symmetric configurations therefore halve $\mathit{tcN}$ from 2 to 1, which doubles $n_{\mathrm{steps}}$ from 2 to 4 while $k_{\mathrm{steps}}$ halves from 2 to 1 (red annotations of panel~(b)): a thread mask activates half the FEDP units in each micro-op, and the micro-op count stays at 16.
