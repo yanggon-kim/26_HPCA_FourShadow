@@ -127,92 +127,93 @@ In the full-featured FourShadow core of the feature ladder (Section~\ref{sec:eva
     \item \textbf{The 2K-wide FEDP} grows the TCU by 34\% (6,254\,$\mu$m$^2$), 2.1\% of the core, for 0.8\% more power.
 \end{itemize}
 
-\subsection{FPGA Design Flow}\label{sec:eval_fpga}
-
-% P:eval-fpga-setup
-We implement FourShadow on an AMD Alveo U55C with 16\,GB HBM2 at
-200\,MHz. The evaluated system contains
-one core with sixteen 8-thread warps, an issue width of four, and four
-8-lane Ten-Four\cite{rout2026tenfouropensourcefuseddot} blocks supporting FP16 inputs and FP32
-accumulation, WGMMA, 2K-wide FEDP, and 2:4 structured sparsity. Table~\ref{tab:fpga-config} lists the full configuration and end-to-end workloads. The sparse modes prune only the weights, once and offline before the timed run, by one-shot magnitude 2:4 pruning. The configuration of this FPGA build, in particular the 8-thread and single-core parameters, is limited by the resources on the U55C FPGA board.
-Of the post-route LUT utilization of the fully enabled Vortex core,
-including its first-level caches, local memory and DXA engine, the 4-block TCU
-takes 40.6\%, the issue stage and front end 23.1\%, the FPU 22.7\%,
-memory (first-level caches and local memory) 5.4\%, the ALU 3.2\%, the
-DXA engine 2.5\%, the LSU 1.4\% and the SFU 0.9\%.
-
-\begin{table}
-  \centering
-  \caption{FPGA build configuration and end-to-end workloads.}
-  \label{tab:fpga-config}
-  \footnotesize
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lr|lr@{}}
-  \toprule
-  \textbf{Cores}                & 1           & \textbf{L1 I-cache}      & 16\,KB, 4-way \\
-  \textbf{Warps$\times$threads} & 16$\times$8 & \textbf{L1 D-cache}      & 16\,KB, 4-way, WB \\
-  \textbf{Issue width}          & 4           & \textbf{Cache line size} & 64\,B \\
-  \textbf{ALU / FPU blocks}     & 4 / 4       & \textbf{Local memory}    & 16\,KB, 8 banks \\
-  \textbf{SFU / LSU blocks}     & 1 / 1       & \textbf{L2 / L3}         & Disabled \\
-  \textbf{TCU blocks}           & 4, FEDP2K   &                          & \\
-\midrule
-% TODO(ispass): the end-to-end workload settings below were filled in by the co-authors and are not yet checked against the FPGA run sources (Llama decode token count, attention/FlashAttention/CNN/NeRF/MoE settings).
-\multicolumn{4}{@{}p{\linewidth}@{}}{\textbf{End-to-end workloads} (Fig.~\ref{fig:e2e_fpga}): CNN, 2D convolution (in/out channels 128/128, height 64, width 64, kernel size 3); attention layer with Q/K/V and output projections (512 tokens, hidden dim.\ 1024, 16 heads); FlashAttention (sequence length 4096, head dim.\ 32); Llama-3.2-1B decode (8 tokens, batch 32) and prefill (128-token prompt); NeRF (512 rays, 64 samples); MoE (512 tokens, hidden dim.\ 2048, FFN dim.\ 2048, 8 experts, top-2). All run FP16 inputs with FP32 accumulation.} \\
-  \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{comment}
-\begin{table}
-  \centering
-  \caption{Post-route resource breakdown of the fully enabled
-  FourShadow TCU on the Alveo U55C.}
-  \label{tab:tcu-parts}
-  \setlength{\tabcolsep}{5pt}
-  \renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}lrrrr@{}}
-  \toprule
-  \textbf{Part} & \textbf{LUT} & \textbf{FF} &
-  \textbf{LUTRAM} & \textbf{DSP} \\
-  \midrule
-  FEDP array ($4\times$)                        & 98\,379 & 32\,441 & 0 & 256 \\
-  Lane dispatch                                 & 26\,909 & 6\,776  & 0 & 0   \\
-  WGMMA control                                 & 18\,666 & 5\,547  & 0 & 2   \\
-  2:4 metadata ($4\times$)                      & 5\,060  & 0       & 4\,096 & 0   \\
-  Input queues ($4\times$)                      & 3\,484  & 1\,348  & 680 & 0   \\
-  AGU                                           & 1\,782  & 1\,300  & 0 & 0   \\
-  Lane gather                                   & 25      & 2\,252  & 0 & 0   \\
-  \midrule
-  \textbf{TCU total}                            &
-  \textbf{154\,305} & \textbf{49\,664} & \textbf{4\,776} & \textbf{258} \\
-  \bottomrule
-  \end{tabular}
-\end{table}
-\end{comment}
-
-% P:eval-fpga-e2e
-Fig.~\ref{fig:e2e_fpga} shows end-to-end speedups over the dense
-WMMA baseline. WGMMA alone reaches 10.28$\times$ for
-MoE, 10.18$\times$ for Llama-3.2-1B prefill, 7.76$\times$ for decode,
-4.24$\times$ for attention and 3.13$\times$ for CNN, but only
-1.71$\times$ for NeRF and 1.05$\times$ for FlashAttention. Sparsity
-alone gives at most 1.12$\times$, except 1.51$\times$ for attention;
-on top of WGMMA it adds 1.03--1.30$\times$, reaching 12.74$\times$ for
-MoE, 12.39$\times$ for prefill and 4.72$\times$ for attention. The
-speedups are smaller for workloads whose runtime is not GEMM-dominated,
-such as FlashAttention and NeRF. The WMMA baseline loads its operands directly from global memory without DXA, so part of WGMMA's gain is DXA hiding memory latency, as the 50-cycle experiment below shows.
-Surprisingly, these end-to-end speedups exceed the single-tile
-speedups. This is mainly because the FPGA's memory system has a higher
-latency than the simulation model, which omits the FPGA's interconnect and HBM controller. WMMA is sensitive to global memory
-latency, whereas WGMMA is less so because it overlaps computation with
-data movement from global memory: in RTL simulation, modeling a flat additional 50-cycle delay in the memory controller slows Llama-3.2-1B decode's $512{\times}32{\times}2048$ K/V projection by 1.75$\times$ with WMMA but by only 1.01$\times$ with WGMMA. The FPGA's HBM also has far higher
-bandwidth than the simulated memory, but matching the simulator's
-bandwidth to it reduces a GEMM's cycle count by at most 9\%.
-\begin{figure}
-    \centering
-    \includegraphics[width=\linewidth]
-    {hpca2027-latex-template/fig/fpga_e2e.png}
-    \caption{End-to-end FPGA speedup over the dense TCU baseline on
-    the Alveo U55C at 200\,MHz.}
-    \label{fig:e2e_fpga}
-\end{figure}
+% FPGA Design Flow section commented out (2026-12-18).
+% \subsection{FPGA Design Flow}\label{sec:eval_fpga}
+%
+% % P:eval-fpga-setup
+% We implement FourShadow on an AMD Alveo U55C with 16\,GB HBM2 at
+% 200\,MHz. The evaluated system contains
+% one core with sixteen 8-thread warps, an issue width of four, and four
+% 8-lane Ten-Four\cite{rout2026tenfouropensourcefuseddot} blocks supporting FP16 inputs and FP32
+% accumulation, WGMMA, 2K-wide FEDP, and 2:4 structured sparsity. Table~\ref{tab:fpga-config} lists the full configuration and end-to-end workloads. The sparse modes prune only the weights, once and offline before the timed run, by one-shot magnitude 2:4 pruning. The configuration of this FPGA build, in particular the 8-thread and single-core parameters, is limited by the resources on the U55C FPGA board.
+% Of the post-route LUT utilization of the fully enabled Vortex core,
+% including its first-level caches, local memory and DXA engine, the 4-block TCU
+% takes 40.6\%, the issue stage and front end 23.1\%, the FPU 22.7\%,
+% memory (first-level caches and local memory) 5.4\%, the ALU 3.2\%, the
+% DXA engine 2.5\%, the LSU 1.4\% and the SFU 0.9\%.
+%
+% \begin{table}
+%   \centering
+%   \caption{FPGA build configuration and end-to-end workloads.}
+%   \label{tab:fpga-config}
+%   \footnotesize
+%   \setlength{\tabcolsep}{3pt}
+%   \begin{tabular}{@{}lr|lr@{}}
+%   \toprule
+%   \textbf{Cores}                & 1           & \textbf{L1 I-cache}      & 16\,KB, 4-way \\
+%   \textbf{Warps$\times$threads} & 16$\times$8 & \textbf{L1 D-cache}      & 16\,KB, 4-way, WB \\
+%   \textbf{Issue width}          & 4           & \textbf{Cache line size} & 64\,B \\
+%   \textbf{ALU / FPU blocks}     & 4 / 4       & \textbf{Local memory}    & 16\,KB, 8 banks \\
+%   \textbf{SFU / LSU blocks}     & 1 / 1       & \textbf{L2 / L3}         & Disabled \\
+%   \textbf{TCU blocks}           & 4, FEDP2K   &                          & \\
+% \midrule
+% % TODO(ispass): the end-to-end workload settings below were filled in by the co-authors and are not yet checked against the FPGA run sources (Llama decode token count, attention/FlashAttention/CNN/NeRF/MoE settings).
+% \multicolumn{4}{@{}p{\linewidth}@{}}{\textbf{End-to-end workloads} (Fig.~\ref{fig:e2e_fpga}): CNN, 2D convolution (in/out channels 128/128, height 64, width 64, kernel size 3); attention layer with Q/K/V and output projections (512 tokens, hidden dim.\ 1024, 16 heads); FlashAttention (sequence length 4096, head dim.\ 32); Llama-3.2-1B decode (8 tokens, batch 32) and prefill (128-token prompt); NeRF (512 rays, 64 samples); MoE (512 tokens, hidden dim.\ 2048, FFN dim.\ 2048, 8 experts, top-2). All run FP16 inputs with FP32 accumulation.} \\
+%   \bottomrule
+%   \end{tabular}
+% \end{table}
+%
+% \begin{comment}
+% \begin{table}
+%   \centering
+%   \caption{Post-route resource breakdown of the fully enabled
+%   FourShadow TCU on the Alveo U55C.}
+%   \label{tab:tcu-parts}
+%   \setlength{\tabcolsep}{5pt}
+%   \renewcommand{\arraystretch}{1.15}
+%   \begin{tabular}{@{}lrrrr@{}}
+%   \toprule
+%   \textbf{Part} & \textbf{LUT} & \textbf{FF} &
+%   \textbf{LUTRAM} & \textbf{DSP} \\
+%   \midrule
+%   FEDP array ($4\times$)                        & 98\,379 & 32\,441 & 0 & 256 \\
+%   Lane dispatch                                 & 26\,909 & 6\,776  & 0 & 0   \\
+%   WGMMA control                                 & 18\,666 & 5\,547  & 0 & 2   \\
+%   2:4 metadata ($4\times$)                      & 5\,060  & 0       & 4\,096 & 0   \\
+%   Input queues ($4\times$)                      & 3\,484  & 1\,348  & 680 & 0   \\
+%   AGU                                           & 1\,782  & 1\,300  & 0 & 0   \\
+%   Lane gather                                   & 25      & 2\,252  & 0 & 0   \\
+%   \midrule
+%   \textbf{TCU total}                            &
+%   \textbf{154\,305} & \textbf{49\,664} & \textbf{4\,776} & \textbf{258} \\
+%   \bottomrule
+%   \end{tabular}
+% \end{table}
+% \end{comment}
+%
+% % P:eval-fpga-e2e
+% Fig.~\ref{fig:e2e_fpga} shows end-to-end speedups over the dense
+% WMMA baseline. WGMMA alone reaches 10.28$\times$ for
+% MoE, 10.18$\times$ for Llama-3.2-1B prefill, 7.76$\times$ for decode,
+% 4.24$\times$ for attention and 3.13$\times$ for CNN, but only
+% 1.71$\times$ for NeRF and 1.05$\times$ for FlashAttention. Sparsity
+% alone gives at most 1.12$\times$, except 1.51$\times$ for attention;
+% on top of WGMMA it adds 1.03--1.30$\times$, reaching 12.74$\times$ for
+% MoE, 12.39$\times$ for prefill and 4.72$\times$ for attention. The
+% speedups are smaller for workloads whose runtime is not GEMM-dominated,
+% such as FlashAttention and NeRF. The WMMA baseline loads its operands directly from global memory without DXA, so part of WGMMA's gain is DXA hiding memory latency, as the 50-cycle experiment below shows.
+% Surprisingly, these end-to-end speedups exceed the single-tile
+% speedups. This is mainly because the FPGA's memory system has a higher
+% latency than the simulation model, which omits the FPGA's interconnect and HBM controller. WMMA is sensitive to global memory
+% latency, whereas WGMMA is less so because it overlaps computation with
+% data movement from global memory: in RTL simulation, modeling a flat additional 50-cycle delay in the memory controller slows Llama-3.2-1B decode's $512{\times}32{\times}2048$ K/V projection by 1.75$\times$ with WMMA but by only 1.01$\times$ with WGMMA. The FPGA's HBM also has far higher
+% bandwidth than the simulated memory, but matching the simulator's
+% bandwidth to it reduces a GEMM's cycle count by at most 9\%.
+% \begin{figure}
+%     \centering
+%     \includegraphics[width=\linewidth]
+%     {hpca2027-latex-template/fig/fpga_e2e.png}
+%     \caption{End-to-end FPGA speedup over the dense TCU baseline on
+%     the Alveo U55C at 200\,MHz.}
+%     \label{fig:e2e_fpga}
+% \end{figure}
