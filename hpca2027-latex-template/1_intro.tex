@@ -1,6 +1,5 @@
 \section{Introduction}
 \label{sec:intro}
-% \begingroup\renewcommand{\thefootnote}{}\footnotetext{The first three authors contributed equally to this work. Artifact: we will release the FourShadow RTL, simulator, kernels and the scripts that produce every figure in a public GitHub repository; its URL will appear in the camera-ready version if accepted.}\endgroup
 
 % P:intro-gemm
 General matrix multiplication (GEMM) is the core of deep-learning training and inference~\cite{nvidia2017volta}, so accelerators such as Google's TPU are built around matrix-multiply units~\cite{jouppi2017indatacenterperformanceanalysistensor}, and GPUs add tensor cores~\cite{nvidia2017volta} and Matrix Cores~\cite{amd2020cdna1} beside their single-instruction, multiple-thread (SIMT) pipelines. A tensor core executes the matrix multiply-accumulate (MMA) of a whole tile as one warp-level MMA (WMMA) instruction. GPU tensor cores have since added warp-group MMA (WGMMA), one instruction shared by the four warps of a warpgroup~\cite{luo2025dissectingnvidiahopperarchitecture}, and 2:4 structured sparsity, which skips half the multiplications~\cite{nvidia2020ampere, mishra2021acceleratingsparsedeepneural}.
@@ -35,8 +34,6 @@ FourShadow's sweeps show that the widest tensor core is not the best one. Sixtee
 
 % P:intro-contrib
 This paper makes three contributions:
-% Unnumbered note (user, 2026-12-19): \footnotetext issued here, where the contribution opener falls in the right column of page 1, so the note sits at the foot of that column (IEEEtran's \thanks would put it in the left column). No names or affiliations (double-blind).
-\begingroup\renewcommand{\thefootnote}{}\footnotetext{The first three authors contributed equally to this work. Artifact: we will release the FourShadow RTL, simulator, kernels and the scripts that produce every figure in a public GitHub repository; its URL will appear in the camera-ready version if accepted.}\endgroup
 
 \begin{itemize}
     \item We characterize GEMM on the SIMT-only Vortex core and trace its inefficiency to thread-level compute within the 32 registers of a RISC-V thread.

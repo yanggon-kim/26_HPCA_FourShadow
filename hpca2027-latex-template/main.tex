@@ -28,7 +28,7 @@
 \setlength{\intextsep}{6pt plus 1pt minus 1pt}
 \setlength{\abovecaptionskip}{3pt}
 \setlength{\belowcaptionskip}{2pt}
-% Short rule above footnotes (IEEEtran defines none); the only footnote is the unnumbered page-1 note in 1_intro.tex.
+% Short rule above footnotes (IEEEtran defines none); the only footnote is the unnumbered page-1 note issued after \maketitle below.
 \renewcommand{\footnoterule}{\kern-3pt\hrule width 0.4\columnwidth height 0.4pt\kern2.6pt}
 % \normalsize resets the display skips every time it runs, so extend it.
 \makeatletter
@@ -71,6 +71,9 @@ Investigating SIMT Tensor Core Scaling Across Hierarchies of a RISC-V GPU}
 % ISPASS requires numbered pages; IEEEtran's conference mode prints none by default.
 \thispagestyle{plain}
 \pagestyle{plain}
+% Unnumbered page-1 note (user, 2026-12-19): issued right after \maketitle, before the abstract, so it sits at the foot of the
+% LEFT column of page 1 whatever the abstract or Introduction say. No names or affiliations (double-blind).
+\begingroup\renewcommand{\thefootnote}{}\footnotetext{The first three authors contributed equally to this work. Artifact: we will release the FourShadow RTL, simulator, kernels and the scripts that produce every figure in a public GitHub repository; its URL will appear in the camera-ready version if accepted.}\endgroup
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%% -- PAPER CONTENT STARTS -- %%%%%%%%%
