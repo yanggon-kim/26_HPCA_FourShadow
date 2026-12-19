@@ -89,15 +89,14 @@ Four of the five points reach 50--58\% of their roof, and each gap lies in a pla
     \centering
     \includegraphics[width=\linewidth,trim=0 4 0 0,clip]
     {hpca2027-latex-template/fig/nrc_h100_scaling.pdf}
-    \caption{FP16 WMMA and WGMMA cycles as $K$ grows on FourShadow and an
-    H100, each normalized to the platform's WGMMA at $K{=}64$
-    ($\mathit{NRC}{=}8$ on FourShadow).}
+    \caption{FP16 WMMA and WGMMA cycles on FourShadow as $K$ grows,
+    normalized to WGMMA with $\mathit{NRC}{=}8$ at $K{=}64$.}
     \label{fig:nrc_h100}
 \end{figure}
 
 % P:eval-nrc
-More accumulator registers cut the cycles of a long-$K$ GEMM (Fig.~\ref{fig:nrc_h100}). Normalized to FourShadow's WGMMA at $\mathit{NRC}{=}8$ and $K{=}64$, the cycles at $K{=}2048$ reach 5.52$\times$ with $\mathit{NRC}{=}8$, the accumulator count of WMMA, 5.09$\times$ with $\mathit{NRC}{=}16$ and only 3.00$\times$ with $\mathit{NRC}{=}32$. The H100's WMMA and WGMMA curves, normalized to its own WGMMA at $K{=}64$, show the same trend as a reference, its WGMMA reaching 3.05$\times$.
-% Source: fig/src/nrc_h100_scaling.csv (normalized_cycles at K 2048: FourShadow WGMMA NRC 8/16/32 5.525 / 5.092 / 2.999, H100 WGMMA 3.052).
+More accumulator registers cut the cycles of a long-$K$ GEMM (Fig.~\ref{fig:nrc_h100}). Normalized to FourShadow's WGMMA at $\mathit{NRC}{=}8$ and $K{=}64$, the cycles at $K{=}2048$ reach 5.52$\times$ with $\mathit{NRC}{=}8$, the accumulator count of WMMA, 5.09$\times$ with $\mathit{NRC}{=}16$ and only 3.00$\times$ with $\mathit{NRC}{=}32$.
+% Source: fig/src/nrc_h100_scaling.csv (normalized_cycles at K 2048: FourShadow WGMMA NRC 8/16/32 5.525 / 5.092 / 2.999).
 
 
 % Descriptor-load study, removed for length; restore by uncommenting.

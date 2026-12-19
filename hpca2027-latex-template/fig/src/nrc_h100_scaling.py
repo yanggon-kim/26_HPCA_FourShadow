@@ -1,4 +1,4 @@
-"""Fig. nrc_h100: FP16 WMMA/WGMMA normalized cycles vs. K, FourShadow and H100.
+"""Fig. nrc_h100: FP16 WMMA/WGMMA normalized cycles vs. K on FourShadow (H100 rows of the CSV are not plotted).
 
 Data: nrc_h100_scaling.csv (final_fourshadow_h100_fp16_normalized_plot_data.csv);
 each platform is normalized to its WGMMA cycles at K=64 (NRC=8 on FourShadow).
@@ -28,8 +28,6 @@ series = {k: [y for _, y in sorted(v)] for k, v in series.items()}
 K = sorted({int(r["K"]) for r in csv.DictReader(open(SRC))})
 FOURSHADOW_WGMMA = {n: series[("FourShadow", "WGMMA", n)] for n in (8, 16, 32)}
 FOURSHADOW_WMMA = series[("FourShadow", "WMMA", 8)]
-H100_WGMMA = series[("H100", "WGMMA", None)]
-H100_WMMA = series[("H100", "WMMA", None)]
 
 NRC_COLOR = {8: "#1f77b4", 16: "#2ca02c", 32: "#ff7f0e"}
 
@@ -46,8 +44,6 @@ lw, ms = 1.2, 3.2
 for nrc, ys in FOURSHADOW_WGMMA.items():
     ax.plot(x, ys, "-o", color=NRC_COLOR[nrc], lw=lw, ms=ms)
 ax.plot(x, FOURSHADOW_WMMA, "--o", color=NRC_COLOR[8], lw=lw, ms=ms)
-ax.plot(x, H100_WGMMA, "-D", color="black", lw=lw, ms=ms)
-ax.plot(x, H100_WMMA, "--D", color="black", lw=lw, ms=ms)
 
 ax.set_xticks(list(x))
 ax.set_xticklabels([str(k) for k in K])
@@ -60,10 +56,9 @@ ax.tick_params(length=2, pad=1.5)
 ax.grid(alpha=0.3, lw=0.5)
 
 handles = [
-    Line2D([], [], color="black", ls="-", lw=lw, label="WGMMA"),
     Line2D([], [], color="black", ls="--", lw=lw, label="WMMA"),
-    Line2D([], [], color="black", ls="", marker="D", ms=ms, label="H100"),
-    Line2D([], [], color="black", ls="", marker="o", ms=ms, label="FourShadow"),
+    Line2D([], [], color="black", ls="-", lw=lw, label="WGMMA"),
+    Line2D([], [], ls="", label=" "),   # placeholder: keeps WMMA/WGMMA in column 1, NRC entries in column 2
     *(Line2D([], [], color=c, ls="-", marker="o", lw=lw, ms=ms, label=f"NRC={n}")
       for n, c in NRC_COLOR.items()),
 ]
