@@ -1,13 +1,13 @@
-"""Fig. akili_e2e_speedup: end-to-end speedup over WMMA on akili-bench workloads, H100-like Vortex SimX.
+"""Fig. akili_e2e_speedup: end-to-end speedup over WMMA on akili-bench workloads, one FourShadow core (SimX).
 
-One SM (NT 32, NW 64, IW 4), FEDP 1K, 2:4 sparsity, DXA, TFU, 228 KB LMEM in 32 banks, VM off.
+One core (NT 32, NW 64, IW 4), FEDP 1K, 2:4 sparsity, DXA, TFU, 228 KB LMEM in 32 banks, VM off.
 Optimized kernels in every mode: tile-blocked WMMA (sparse: metadata prefetched into the L1), CUTLASS-style
 ping-pong WGMMA with a DXA producer warp (N tile chosen from the GEMM's N). FlashAttention: FA2-style WMMA
 kernel vs FA3-style async WGMMA kernel (N 4096, d 128); no sparse variant.
 Llama-3.2-1B: one transformer layer, prefill = one 64-token prompt, decode = 2 steps at batch 32.
 GCN: half-size graph (84,672 nodes); its sparse-WMMA speedup comes from a separately micro-optimized run.
 
-Device cycles are hard-coded from the run logs (AKILI_PERF / E2E_*_LAYERS lines), ~/akili_h100/logs_nv/ on orcas1.
+Device cycles are hard-coded from the run logs (AKILI_PERF / E2E_*_LAYERS lines) in logs_nv/ on orcas1.
 
 Run from the paper repo root:
     python3 hpca2027-latex-template/fig/src/akili_e2e_speedup.py
@@ -34,6 +34,16 @@ CYCLES = {
     "GCN": (178094201, None, 158898574, 157003259),                  # gcn_{wo,g,gs}
     "Flash-\nAttention": (59036196, None, 8606292, None),            # fa3_f2_n4k_tfu_a5 (FA2), fa3_n4k_tfu_a5 (FA3)
 }
+# second and third x-label lines: the workload parameters
+PARAMS = {
+    "CNN": ("128 ch, 3\u00d73", "64\u00d764"),
+    "NeRF": ("512 rays", "64 samples"),
+    "MoE": ("512 tokens", "top-2 of 8"),
+    "Llama\nprefill": ("prefill", "64 tokens"),
+    "Llama\ndecode": ("decode", "batch 32"),
+    "GCN": ("84.7K nodes", "1.27M edges"),
+    "Flash-\nAttention": ("N 4096", "d 128"),
+}
 OVERRIDE = {("GCN", "Sparse WMMA"): 1.01}  # micro-optimized sparse-WMMA GCN run (separate evaluation)
 
 SPEEDUP = {}
@@ -56,7 +66,7 @@ FS = 7.0
 plt.rcParams.update({"font.size": FS, "pdf.fonttype": 42, "ps.fonttype": 42, "font.family": "DejaVu Sans",
                      "axes.linewidth": 0.8, "hatch.linewidth": 0.5})
 
-fig, ax = plt.subplots(figsize=(3.5, 1.65), facecolor="white")
+fig, ax = plt.subplots(figsize=(3.5, 1.85), facecolor="white")
 for s in ax.spines.values():
     s.set_visible(True); s.set_color("black"); s.set_linewidth(0.8)
 ax.yaxis.grid(True, ls=":", lw=0.5, color=GRAY3, zorder=0); ax.set_axisbelow(True)
@@ -76,7 +86,15 @@ for gi, w in enumerate(names):
         ax.text(x, max(v, 1.0) + 0.12, f"{v:.2f}" if v < 10 else f"{v:.1f}", rotation=90, ha="center", va="bottom",
                 fontsize=5.5, zorder=3)
 ax.axhline(1.0, color="black", lw=0.7, ls=(0, (3, 1.5)), zorder=2.5)
-ax.set_xticks(range(len(names))); ax.set_xticklabels(names, fontsize=6.3, linespacing=0.95)
+LABEL = {"Flash-\nAttention": "FlashAttn", "Llama\nprefill": "Llama-1B", "Llama\ndecode": "Llama-1B"}
+ax.set_xticks(range(len(names))); ax.set_xticklabels([])
+for gi, w in enumerate(names):
+    name = LABEL.get(w, w)
+    ax.annotate(name, xy=(gi, 0), xycoords=("data", "axes fraction"), xytext=(0, -3.5), textcoords="offset points",
+                ha="center", va="top", fontsize=5.9, linespacing=0.95)
+    ax.annotate("\n".join(PARAMS[w]), xy=(gi, 0), xycoords=("data", "axes fraction"),
+                xytext=(0, -4.5 - 7.0 * (name.count("\n") + 1)), textcoords="offset points", ha="center", va="top",
+                fontsize=5.2, color="#404040", linespacing=1.0)
 ax.set_xlim(-0.55, len(names) - 0.45)
 ax.set_ylim(0, 8.3); ax.set_yticks([0, 2, 4, 6, 8])
 ax.set_ylabel("Speedup over WMMA", fontsize=FS, labelpad=2)
@@ -86,7 +104,7 @@ handles.append(plt.Line2D([], [], color="black", lw=0.7, ls=(0, (3, 1.5)), label
 ax.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=4, frameon=False, fontsize=6.3,
           handlelength=1.6, handletextpad=0.4, columnspacing=0.9, borderaxespad=0.2)
 
-fig.subplots_adjust(left=0.1, right=0.995, top=0.86, bottom=0.2)
+fig.subplots_adjust(left=0.1, right=0.995, top=0.88, bottom=0.215)
 fig.savefig(OUT, facecolor="white", metadata={"CreationDate": None})
 if os.environ.get("PNG"):
     fig.savefig(os.environ["PNG"], dpi=300, facecolor="white")

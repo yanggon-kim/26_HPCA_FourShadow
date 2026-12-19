@@ -126,6 +126,20 @@ At 32 threads per warp, the WMMA-only TCU is 100,770\,$\mu$m$^2$ and draws 193.9
 \end{itemize}
 % Source: fig/src/fourshadow_asic_expt3.csv and fourshadow_asic_expt3_breakdown.csv (Synopsys DC, VX_tcu_unit_top, NT 32, NW 16, IW 1): E3-A WMMA 100,770.2 um^2 / 193.86 mW; E3-B +WGMMA 103,707.8 / 195.03 (WGMMA total = tile buffers 2,656.4 + control 28.4 = 2,684.7); E3-C +2:4 118,672.1 / 236.17 (sparse metadata + gather 16,789.7). The DXA engine is outside the TCU and not part of these runs.
 
+\subsection{End-to-End Evaluation}\label{sec:eval_e2e}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]
+    {hpca2027-latex-template/fig/akili_e2e_speedup.pdf}
+    \caption{End-to-end speedup over WMMA on one FourShadow core.}
+    \label{fig:akili_e2e}
+\end{figure}
+
+% P:eval-e2e
+Figure~\ref{fig:akili_e2e} shows the end-to-end speedup of seven inference workloads from akili-bench on one FourShadow core with 32 threads per warp, 64 warps, an issue width of 4, 228\,KB of 32-banked shared memory, a 256\,KB L1, a 50\,MB L2 and HBM3 at 3.35\,TB/s. The workloads are a CNN convolution layer, NeRF, a mixture-of-experts layer (MoE), one Llama-3.2-1B layer in prefill and decode, a two-layer GCN, and FlashAttention. In geometric mean, sparse WMMA is 1.01$\times$ faster than WMMA, WGMMA 2.04$\times$ and sparse WGMMA 2.71$\times$. Sparse WMMA gains little end-to-end because it loads the sparsity mask every step, which WMMA cannot easily overlap as WGMMA does with its DXA-staged metadata.
+% Source: run logs logs_nv/ on orcas1 (perf/wgmma ba616b739, FEDP 1K, VM off); cycles and speedups in fig/src/akili_e2e_speedup.py; geometric means over CNN, NeRF, MoE, prefill, decode, GCN (sparse WMMA GCN = 1.01 from the micro-optimized run); FlashAttention excluded (no sparse mode); WGMMA over all seven = 2.42x [measured / derived].
+
 % FPGA Design Flow section commented out (2026-12-18).
 % \subsection{FPGA Design Flow}\label{sec:eval_fpga}
 %
