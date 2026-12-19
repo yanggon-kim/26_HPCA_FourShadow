@@ -108,12 +108,12 @@ More accumulator registers cut the cycles of a long-$K$ GEMM (Fig.~\ref{fig:nrc_
 
 \subsubsection{Area Cost of the Tensor-Core Extensions}
 % P:eval-ext-area
-At 32 threads per warp, the WMMA-only TCU is 100,770\,$\mu$m$^2$ and draws 193.9\,mW; each extension adds the following:
+At 32 threads per warp, the WMMA-only TCU is 100,770\,$\mu$m$^2$; each extension adds the following:
 \begin{itemize}
-    \item \textbf{2:4 sparsity} adds 17,902\,$\mu$m$^2$ (17.8\%) and 21.8\% power, of which the metadata storage and the gather logic that selects the kept $B$ values are 16,790\,$\mu$m$^2$.
-    \item \textbf{WGMMA} adds 2,938\,$\mu$m$^2$ (2.9\%) and 0.6\% power, of which the tile buffers and their control are 2,685\,$\mu$m$^2$.
+    \item \textbf{2:4 sparsity} adds 17,902\,$\mu$m$^2$ (17.8\%), of which the metadata storage and the gather logic that selects the kept $B$ values are 16,790\,$\mu$m$^2$.
+    \item \textbf{WGMMA} adds 2,938\,$\mu$m$^2$ (2.9\%), of which the tile buffers and their control are 2,685\,$\mu$m$^2$.
 \end{itemize}
-% Source: fig/src/fourshadow_asic_expt3.csv and fourshadow_asic_expt3_breakdown.csv (Synopsys DC, VX_tcu_unit_top, NT 32, NW 16, IW 1): E3-A WMMA 100,770.2 um^2 / 193.86 mW; E3-B +WGMMA 103,707.8 / 195.03 (WGMMA total = tile buffers 2,656.4 + control 28.4 = 2,684.7); E3-C +2:4 118,672.1 / 236.17 (sparse metadata + gather 16,789.7). The DXA engine is outside the TCU and not part of these runs.
+% Source: fig/src/fourshadow_asic_expt3.csv and fourshadow_asic_expt3_breakdown.csv (Synopsys DC, VX_tcu_unit_top, NT 32, NW 16, IW 1): E3-A WMMA 100,770.2 um^2 / 193.86 mW; E3-B +WGMMA 103,707.8 / 195.03 (WGMMA total = tile buffers 2,656.4 + control 28.4 = 2,684.7); E3-C +2:4 118,672.1 / 236.17 (sparse metadata + gather 16,789.7). Power (mW) is in the same CSVs but no longer printed (user, 2026-12-19: area only). The DXA engine is outside the TCU and not part of these runs.
 
 \subsection{End-to-End Evaluation}\label{sec:eval_e2e}
 

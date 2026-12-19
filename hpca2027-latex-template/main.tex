@@ -28,6 +28,8 @@
 \setlength{\intextsep}{6pt plus 1pt minus 1pt}
 \setlength{\abovecaptionskip}{3pt}
 \setlength{\belowcaptionskip}{2pt}
+% Short rule above footnotes (IEEEtran defines none); the only footnote is the unnumbered page-1 note in 1_intro.tex.
+\renewcommand{\footnoterule}{\kern-3pt\hrule width 0.4\columnwidth height 0.4pt\kern2.6pt}
 % \normalsize resets the display skips every time it runs, so extend it.
 \makeatletter
 \g@addto@macro\normalsize{%

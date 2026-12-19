@@ -62,7 +62,7 @@ own terms (open, configurable), never as a comparison with NVIDIA (the "independ
   - Links: → eval-nt-speedup, eval-nt-area, eval-iw-area, eval-sparse-sym, eval-nrc, eval-fpga-e2e
 - **[intro-contrib]** (contribution list; 2026-12-18 tool-paper reframing, item wording fixed by the user: ISPASS judges tool papers "primarily on their potential to enable and amplify future research"; item 3 rewritten by the user's brief 2026-12-19, at most the old item's 60 words)
   - Message: Three contributions: (1) a characterization of GEMM on the SIMT-only Vortex core that traces its inefficiency to thread-level compute within the 32 registers of a RISC-V thread; (2) FourShadow itself, WMMA, WGMMA and 2:4 sparsity on both in synthesizable RTL and SimX with threads per warp, issue width and data format as build parameters, the only Vortex tensor core with WGMMA or 2:4 sparsity, or in the core in both RTL and a cycle-level simulator (Table I: Virgo RTL only at cluster level, CoopWarp SimX only, Ten-Four a datapath unit); (3) findings that need RTL area next to SimX cycles: 16 threads per warp maximize WMMA speedup while 32 double the tensor-core area for less (Fig. 9(a)); 2:4 sparsity speeds up asymmetric configurations but leaves symmetric ones close to dense, because a micro-op cannot name a second B register; WGMMA runs real inference workloads 2.04× faster than WMMA in geometric mean.
-  - Floats: Table tab:related_work_comparison (pointer, item 2)
+  - Floats: Table tab:related_work_comparison (pointer, item 2); unnumbered footnote (2026-12-19, user text: equal contribution of the first three authors + artifact release promise), \footnotetext issued after the list opener so it sits at the foot of page 1, right column (not a float)
   - Numbers: 2.04× ← eval-e2e (also in intro-findings, abstract, concl)
   - Cites: —
   - Links: → sec:motivation (mot-work-per-instr, mot-register-budget, mot-common-cause); → sec:design, rel-prior / Table I; → eval-nt-speedup, eval-nt-area (Fig. 9(a)), eval-sparse-sym, design-sp-sym, eval-e2e
@@ -406,8 +406,8 @@ roadmap now ends at sec:design_sparse; 2026-12-17 (user): Overview first (V-A), 
   - Links: → eval-sparse-sym
 
 ## VI. Methodology  (hpca2027-latex-template/3_5_experimental_methodology.tex)
-Rules (user via main, 2026-11-29, ISPASS redirect): no NVIDIA comparison; the H100 appears only as the reference trend of the NRC figure
-(sec:eval_nrc); the RTX 5080 column and the warp-level comparison are gone; the ASIC setup moved here from the Evaluation.
+Rules (user via main, 2026-11-29, ISPASS redirect): no NVIDIA comparison; 2026-12-19 (user): the H100 sentence (meth-h100) deleted, no H100
+measurement is printed anywhere (Fig. fig:nrc_h100 plots FourShadow only; the label/file name is invisible); the RTX 5080 column and the warp-level comparison are gone; the ASIC setup moved here from the Evaluation.
 
 - **[meth-platform]** (section opener, no head)
   - Message: FourShadow is implemented in Vortex's RTL and in SimX, its cycle-level simulator; performance is measured in SimX processor cycles, and the RTL, simulated with Verilator, validates SimX (VII-D).
@@ -416,23 +416,18 @@ Rules (user via main, 2026-11-29, ISPASS redirect): no NVIDIA comparison; the H1
   - Cites: vortex
   - Links: → eval-rtl-validation (sec:eval_validation)
 - **[meth-config]** (VI-A "Hardware Configuration", `sec:method_hw`)
-  - Message: Table II lists the single core's configurations; configurations are named (IW-x, NW-y), NRC is a kernel parameter; memory is the Vortex default, whose parameters Table II lists (2026-12-18: prose specs moved into the table); each NRC pairs with the wgmma.m64nNk16 of equal warp-group tile for the H100 curves.
+  - Message: Table II lists the single core's configurations; configurations are named (IW-x, NW-y), NRC is a kernel parameter; memory is the Vortex default, whose parameters Table II lists (2026-12-18: prose specs moved into the table).
   - Floats: Table tab:config (first cite; FourShadow only, two parameter/value pairs per row, one column wide; 2026-12-17: NW 4–64, the FEDP-width row replaced by "Shared mem. 64 KB"; 2026-12-18: memory rows L1 D-cache / L2 / DRAM and the SimX core clock added, "Clock freq." renamed to the synthesis clock)
   - Numbers: N = 2 NRC (Eq. eq:wg_tile); 128 threads, N/2 = NRC accumulators ← PTX ISA; table memory rows ← perf/wgmma ba616b739 VX_config.toml (part4 build/vortex-evaldef): DCACHE 16 KB, 4 ways, 64 B line, MSHR 16 per bank (clamp floor, latency 0), L2 off, 2 HBM2 channels, 800 MT/s = 2 × 400 MHz core clock, 2 × 16 B × 800 / 400 = 64 B/cycle (EVAL_DEFAULT_DATA.md item 9.1)
   - Cites: nvidia2026ptxisa, 10.1145/3771775.3786275 (VOLT, in the table)
-  - Links: → eval-nrc (H100 pairing)
+  - Links: → eval-nrc
 - **[meth-sweeps]** (VI-B "Software Configuration", `sec:method_sw`)
   - Message: The design-space sweeps run 128×128×K GEMMs, change one parameter at a time (the issue-width sweep scales the warps per core with it, NW = 4 IW) and report speedups from total kernel cycles; the kernels are a register-tiled SIMT FP32 kernel without shared memory, a dense or 2:4 sparse WMMA kernel loading fragments from global memory, and a WGMMA kernel staging tiles through a four-stage DXA ring (asynchronous, with a synchronous variant). The 256/512 and skinny repeats (old tree, no printed result) were dropped 2026-12-17.
   - Floats: —
   - Numbers: K ∈ {128…1024}; kernels sgemmx_nosmem, sgemm_tcu_x, sgemm_tcu_x_sp, sgemm_tcu_wg_pp (STAGES 4, PP_SYNC) ← EVAL_DEFAULT_DATA.md header
   - Cites: —
   - Links: → every eval sweep
-- **[meth-h100]** (no head)
-  - Message: On the H100 SXM (CUDA 12.4), clock64 times an in-kernel region of WMMA and WGMMA microbenchmarks.
-  - Floats: —
-  - Numbers: CUDA 12.4 ← 02_nvidia/reports/MMA_H100.md:11
-  - Cites: —
-  - Links: → eval-nrc
+- (meth-h100 removed 2026-12-19, user: "delete the H100 sentence"; no other paragraph referred to it)
 - **[meth-asic]** (VI-C "ASIC Synthesis", `sec:eval_asic`, moved from the Evaluation)
   - Message: The whole core is synthesized in ASAP7 at 1 GHz (flip-flop register file), as a threads-per-warp sweep and a feature ladder, and every core meets timing.
   - Floats: —
@@ -505,15 +500,15 @@ subsection, meth-asic, the design text.
   - Cites: —
   - Links: ← eval-roofline; ← intro-contrib (gaps in data movement)
 - **[eval-nrc]** (B.2 `sec:eval_nrc`, do-not-touch, moved only)
-  - Message: More accumulator registers cut the cycles of a long-K GEMM: at K 2048, cycles normalized to NRC 8 at K 64 are 5.52 (NRC 8), 5.09 (NRC 16) and 3.00 (NRC 32); the H100's curves show the same trend as a reference.
+  - Message: More accumulator registers cut the cycles of a long-K GEMM: at K 2048, cycles normalized to NRC 8 at K 64 are 5.52 (NRC 8), 5.09 (NRC 16) and 3.00 (NRC 32).
   - Floats: Fig. fig:nrc_h100 (first cite, unchanged)
-  - Numbers: 5.52×, 5.09×, 3.00× at K 2048, H100 WGMMA 3.05× ← fig/src/nrc_h100_scaling.csv
+  - Numbers: 5.52×, 5.09×, 3.00× at K 2048 ← fig/src/nrc_h100_scaling.csv
   - Cites: —
-  - Links: ← meth-platform, meth-config, meth-h100, intro-findings, abstract
+  - Links: ← meth-platform, meth-config, intro-findings, abstract
 - **[eval-ext-area]** (B.3 "Area Cost of the Tensor-Core Extensions", do-not-touch, moved only)
-  - Message: Each extension costs little area: 2:4 sparsity 10 % of the TCU, WGMMA with DXA 3.9 % of the core (mostly DXA), the 2K-wide FEDP 34 % of the TCU.
-  - Floats: Fig. fig:asic_breakdown (cited; float commented out, undefined ref, owner's)
-  - Numbers: 1,745 µm² (10 %), 0.4 %; 11,419 µm² (3.9 %), 3.2 % power, 9,285, 1,571 µm²; 34 % (6,254 µm²), 2.1 %, 0.8 % power ← asic_e3d_breakdown.csv
+  - Message: At 32 threads per warp the WMMA-only TCU is 100,770 µm²; 2:4 sparsity adds 17.8 % (mostly metadata storage and gather logic) and WGMMA 2.9 % (mostly tile buffers). Area only: the power numbers (193.9 mW, +21.8 %, +0.6 %) were removed 2026-12-19 (user).
+  - Floats: — (fig:asic_breakdown float is inside a comment block)
+  - Numbers: 100,770 µm²; 17,902 µm² (17.8 %), 16,790 µm²; 2,938 µm² (2.9 %), 2,685 µm² ← fig/src/fourshadow_asic_expt3.csv, fourshadow_asic_expt3_breakdown.csv
   - Cites: —
   - Links: ← meth-asic
 - (eval-fedp2k entry removed 2026-12-17: FEDP2K is not designed in the paper; its subsection had already left the tex)

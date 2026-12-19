@@ -35,6 +35,8 @@ FourShadow's sweeps show that the widest tensor core is not the best one. Sixtee
 
 % P:intro-contrib
 This paper makes three contributions:
+% Unnumbered note (user, 2026-12-19): \footnotetext issued here, where the contribution opener falls in the right column of page 1, so the note sits at the foot of that column (IEEEtran's \thanks would put it in the left column). No names or affiliations (double-blind).
+\begingroup\renewcommand{\thefootnote}{}\footnotetext{The first three authors contributed equally to this work. Artifact: we will release the FourShadow RTL, simulator, kernels and the scripts that produce every figure in a public GitHub repository; its URL will appear in the camera-ready version if accepted.}\endgroup
 
 \begin{itemize}
     \item We characterize GEMM on the SIMT-only Vortex core and trace its inefficiency to thread-level compute within the 32 registers of a RISC-V thread.
