@@ -172,8 +172,8 @@ Selection rule: only inefficiencies a SIMT design cannot tune away are points; t
 
 - **[mot-setting]** (opener, no head)
   - Message: A 128×128×512 GEMM reaches a small share (44 %) of SIMT-only Vortex's lane peak, so the section first tunes away what can be tuned and then measures three inefficiencies that remain (work per instruction, register budget, narrow weights in decode GEMV); it defines GEMV at first use (the general matrix-vector multiplication of LLM decode, which generates one token at a time) and the thread tile (each thread computes a block of r rows and c columns of the output, so a larger tile reuses each loaded element in more MACs); r and c are defined here, and the Motivation never uses c for the accumulator. The kernel itself is described in mot-tuned-baseline.
-  - Floats: Fig. fig:roofline (first cite, Fig. 1: "44 % of the peak, far below a tensor core"; 2026-12-18, so that Fig. 1 is cited before Fig. 2)
-  - Numbers: 8 threads, 4 warps, IW 1, peak 16 FLOP/cycle [S]; 44 % (43.53) ← acct["nt8-w4-iw1-wide|nsa"] (NT4)
+  - Floats: Fig. fig:roofline (first cite, Fig. 1: "44 % of the peak, far below a tensor core"; 2026-12-18, so that Fig. 1 is cited before Fig. 2); Table tab:config (pointer: the reference core is simulated in SimX with the default memory of Table II; first cite stays bg-nv-config)
+  - Numbers: 8 threads, 4 warps, IW 1, peak 16 FLOP/cycle [S]; memory = Table II default (runs override only NT/NW/IW/LDST_WIDE/GPR banks; a699cfa5e and ba616b739 share the VX_config.toml memory keys and the SimX cache/DRAM sources) [S]; 44 % (43.53) ← acct["nt8-w4-iw1-wide|nsa"] (NT4)
   - Cites: —
   - Links: → mot-tuned-baseline, mot-work-per-instr, mot-register-budget, mot-gemv-bytes; → mot-simt-gap (Fig. 1)
 - **[mot-tuned-baseline]** "Tuned baseline."
