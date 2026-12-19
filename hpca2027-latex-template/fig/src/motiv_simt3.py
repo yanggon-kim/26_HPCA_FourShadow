@@ -127,6 +127,8 @@ if EVIDENCE_B.exists():
 # One column (\columnwidth = 252 pt = 3.5 in), placed at its natural size, so the type sizes below are the printed sizes.
 # DejaVu Sans at 7 pt has an x-height (3.8 pt) above that of the 8 pt Times caption (3.6 pt).
 GRAY1, GRAY2, GRAY3 = "#E8E8E8", "#BFBFBF", "#808080"
+# palette of Fig. 3 (fourshadow_uarch_v3): subsystem blues, the FEDP array orange, the core grey
+BLUE, BLUE_LT, ORANGE_LT, GREY_LT = "#2a5ea7", "#cfe2f2", "#fad6ab", "#e7e7e7"
 FS = 7.0
 plt.rcParams.update({
     "font.size": FS,
@@ -159,9 +161,10 @@ LABELS_A = ["Reference", "16 Warps", "K-Major A", "Ideal SIMT"]
 n = len(CHAIN) + 1
 ys = list(range(n))[::-1]
 for y, (label, _, pct, _, _, _) in zip(ys, CHAIN):
-    face = GRAY3 if label == "K-major A" else GRAY2
+    face = BLUE if label == "K-major A" else BLUE_LT
     ax_a.barh(y, pct, height=0.64, color=face, edgecolor="black", linewidth=0.5, zorder=2)
-    ax_a.text(pct - 1.0, y, f"{pct:.1f}", va="center", ha="right", fontsize=FS, zorder=3)
+    ax_a.text(pct - 1.0, y, f"{pct:.1f}", va="center", ha="right", fontsize=FS, zorder=3,
+              color="white" if face == BLUE else "black")
 ax_a.barh(ys[-1], IDEAL, height=0.64, color="white", hatch="////", edgecolor="black", linewidth=0.5, zorder=2)
 ax_a.text(IDEAL - 1.0, ys[-1], f"{IDEAL:.0f}", va="center", ha="right", fontsize=FS, zorder=3,
           bbox=dict(facecolor="white", edgecolor="none", pad=0.4))
@@ -176,11 +179,11 @@ panel_letter("a", 0.0)
 
 # (b) 100 % stacked bars: share of warp instructions by role per thread tile; FMA share printed in the FMA segment
 STYLE = {  # role: (face, hatch, legend label); FMA darkest, then the ramp, a hatch where the ramp runs out
-    "FMA": ("black", None, "FMA"),
-    "global load": (GRAY3, None, "Load"),
-    "integer/address": (GRAY2, None, "Address"),
-    "spill/fill": ("white", "xxxx", "Spill/Fill"),
-    "control/other": (GRAY1, None, "Control"),
+    "FMA": (BLUE, None, "FMA"),
+    "global load": (BLUE_LT, None, "Load"),
+    "integer/address": (GREY_LT, None, "Address"),
+    "spill/fill": (ORANGE_LT, "xxxx", "Spill/Fill"),
+    "control/other": ("white", None, "Control"),
 }
 xb = list(range(len(TILES)))
 for x, key in zip(xb, TILE_KEYS):

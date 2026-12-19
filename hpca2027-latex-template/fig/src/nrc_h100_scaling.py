@@ -29,7 +29,9 @@ K = sorted({int(r["K"]) for r in csv.DictReader(open(SRC))})
 FOURSHADOW_WGMMA = {n: series[("FourShadow", "WGMMA", n)] for n in (8, 16, 32)}
 FOURSHADOW_WMMA = series[("FourShadow", "WMMA", 8)]
 
-NRC_COLOR = {8: "#1f77b4", 16: "#2ca02c", 32: "#ff7f0e"}
+# palette of Fig. 3 (fourshadow_uarch_v3): line = outline colour, marker fill = the light box fill
+NRC_COLOR = {8: "#808080", 16: "#2a5ea7", 32: "#b46504"}
+NRC_FILL = {8: "#e7e7e7", 16: "#cfe2f2", 32: "#fad6ab"}
 
 plt.rcParams.update({
     "font.size": 7,
@@ -42,8 +44,8 @@ x = range(len(K))
 lw, ms = 1.2, 3.2
 
 for nrc, ys in FOURSHADOW_WGMMA.items():
-    ax.plot(x, ys, "-o", color=NRC_COLOR[nrc], lw=lw, ms=ms)
-ax.plot(x, FOURSHADOW_WMMA, "--o", color=NRC_COLOR[8], lw=lw, ms=ms)
+    ax.plot(x, ys, "-o", color=NRC_COLOR[nrc], mfc=NRC_FILL[nrc], mew=0.9, lw=lw, ms=ms)
+ax.plot(x, FOURSHADOW_WMMA, "--o", color=NRC_COLOR[8], mfc=NRC_FILL[8], mew=0.9, lw=lw, ms=ms)
 
 ax.set_xticks(list(x))
 ax.set_xticklabels([str(k) for k in K])
@@ -59,7 +61,7 @@ handles = [
     Line2D([], [], color="black", ls="--", lw=lw, label="WMMA"),
     Line2D([], [], color="black", ls="-", lw=lw, label="WGMMA"),
     Line2D([], [], ls="", label=" "),   # placeholder: keeps WMMA/WGMMA in column 1, NRC entries in column 2
-    *(Line2D([], [], color=c, ls="-", marker="o", lw=lw, ms=ms, label=f"NRC={n}")
+    *(Line2D([], [], color=c, ls="-", marker="o", mfc=NRC_FILL[n], mew=0.9, lw=lw, ms=ms, label=f"NRC={n}")
       for n, c in NRC_COLOR.items()),
 ]
 ax.legend(handles=handles, loc="upper left", ncol=2, fontsize=7.5,

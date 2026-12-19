@@ -84,7 +84,7 @@ else:
     print("raw.csv not available; (b) speedups used unchecked")
 
 # ---- figure -------------------------------------------------------------------------------------------------------
-STYLE = {128: ("#1f77b4", "o"), 256: ("#ff7f0e", "s"), 512: ("#2ca02c", "^"), 1024: ("#d62728", "D")}
+STYLE = {128: ("#1f77b4", "o"), 256: ("#ff7f0e", "s"), 512: ("#e8b500", "^"), 1024: ("#d62728", "D")}
 FS = 8.0      # axis labels, legend, panel titles (caption size)
 FS_T = 7.5    # tick labels and point labels
 W, H = 252.0, 132.0

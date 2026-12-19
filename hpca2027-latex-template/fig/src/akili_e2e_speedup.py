@@ -61,7 +61,8 @@ for w, s in SPEEDUP.items():
 
 # house style: luminance ramp, four black spines, dotted horizontal grid, hatch marks the sparse modes
 GRAY1, GRAY2, GRAY3 = "#E8E8E8", "#BFBFBF", "#808080"
-STYLE = {"Sparse WMMA": ("white", "////"), "WGMMA": (GRAY3, None), "Sparse WGMMA": ("#303030", None)}
+# palette of Fig. 3 (fourshadow_uarch_v3): WMMA family on the subsystem blue, WGMMA on the FEDP array orange
+STYLE = {"Sparse WMMA": ("#cfe2f2", "////"), "WGMMA": ("#fad6ab", None), "Sparse WGMMA": ("#fad6ab", "////")}
 FS = 7.0
 plt.rcParams.update({"font.size": FS, "pdf.fonttype": 42, "ps.fonttype": 42, "font.family": "DejaVu Sans",
                      "axes.linewidth": 0.8, "hatch.linewidth": 0.5})

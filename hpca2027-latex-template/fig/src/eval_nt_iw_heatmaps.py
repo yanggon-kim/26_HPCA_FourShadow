@@ -7,7 +7,8 @@
       DXA_DOUBLE_BUFFER (two shared-memory {A, B} buffers), BF16, WGMMA SS, NRC 32, NW = max(4, IW), one core,
       M = N = 128, Vortex vortex_wt_hpca_scaling 0b75f20d6 + TcuTbuf tag fix. Speedup = cycles at IW 1 / cycles at
       IW, same NT and K. Asserted against raw.csv when it is present (evaluation/ is gitignored).
-Style of the b175567 figure: Blues in both panels, 252 x 112.5 pt, printed 1:1 at \\columnwidth.
+Layout of the b175567 figure, 252 x 112.5 pt, printed 1:1 at \\columnwidth. Colours: the palette of Fig. 3
+(fourshadow_uarch_v3), WMMA (a) on the subsystem blue, WGMMA (b) on the FEDP array orange.
 
 Run from the paper repo root:  python3 hpca2027-latex-template/fig/src/eval_nt_iw_heatmaps.py
 """
@@ -19,7 +20,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.colors import Normalize
+from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.font_manager import FontProperties
 from matplotlib.patches import Rectangle
 from matplotlib.textpath import TextPath
@@ -66,6 +67,8 @@ CB_GAP, CB_W, TICK_L = 2.0, 4.5, 1.5
 FRAME_LW, CELL_LW = 0.6, 0.3
 WHITE_BELOW_LUM = 0.55  # text turns white on cells darker than this relative luminance
 BLACK = "#000000"
+CMAP_WMMA = LinearSegmentedColormap.from_list("fig3_blue", ["#ffffff", "#cfe2f2", "#2a5ea7"])
+CMAP_WGMMA = LinearSegmentedColormap.from_list("fig3_orange", ["#ffffff", "#fad6ab", "#b46504"])
 fp = FontProperties(family=FONT, size=FS_LAB)
 fpb = FontProperties(family=FONT, weight="bold", size=FS_NUM)
 tw = lambda s, prop: TextPath((0, 0), s, prop=prop).get_extents().width
@@ -82,10 +85,10 @@ def ticks_for(lo, hi):
     return out
 
 
-def panel(hx, x0, data, groups, title):
+def panel(hx, x0, data, groups, title, cmap):
     vals = [v for row in data.values() for v in row]
     vmin, vmax = min(vals), max(vals)
-    norm, cmap = Normalize(vmin, vmax), plt.get_cmap("Blues")
+    norm = Normalize(vmin, vmax)
     xc = x0 + GROUP_W + K_W
     colx = [xc + j * CELL_W for j in range(4)]
     hy = TOP / 2.0 + 0.3
@@ -135,9 +138,9 @@ rc = {"font.family": FONT, "font.size": FS_LAB, "pdf.fonttype": 42, "ps.fonttype
 with plt.rc_context(rc):
     fig = plt.figure(figsize=(W / 72.0, H / 72.0), facecolor="white")
     hx = fig.add_axes([0, 0, 1, 1]); hx.set_xlim(0, W); hx.set_ylim(H, 0); hx.axis("off")
-    right_a = panel(hx, 0.0, A, [("tf32", "TF32"), ("bf16", "BF16"), ("fp8", "FP8")], "(a) WMMA over SIMT")
+    right_a = panel(hx, 0.0, A, [("tf32", "TF32"), ("bf16", "BF16"), ("fp8", "FP8")], "(a) WMMA over SIMT", CMAP_WMMA)
     right_b = panel(hx, W / 2.0 + 0.5, B, [(2, "IW = 2"), (4, "IW = 4"), (8, "IW = 8")],
-                    "(b) BF16 WGMMA over IW = 1")
+                    "(b) BF16 WGMMA over IW = 1", CMAP_WGMMA)
     assert right_a <= W / 2.0 and right_b <= W + 0.5, (right_a, right_b)
     hx.set_xlim(0, W); hx.set_ylim(H, 0)
     fig.savefig(OUT, facecolor="white", metadata={"CreationDate": None})
