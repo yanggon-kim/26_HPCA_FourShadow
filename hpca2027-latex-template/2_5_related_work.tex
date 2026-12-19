@@ -53,7 +53,7 @@ Ten-Four~\cite{rout2026tenfouropensourcefuseddot} & Datapath & 4--32 & \ty & -- 
 
 % P:rel-prior
 Three lines of work have built matrix units on Vortex (Table~\ref{tab:related_work_comparison}). Virgo~\cite{kim2025virgo} places a Gemmini systolic array in each core cluster, outside the SIMT cores, and runs matrix multiplications as large as the tile of a thread block. CoopWarp~\cite{nada2025cooperative} adds a tensor core to the SIMT core in SimX and lets the warps of a group split $K$ into one shared accumulator buffer. Ten-Four~\cite{rout2026tenfouropensourcefuseddot} is a fused mixed-precision dot-product unit for the Vortex tensor core, and RoadBlock~\cite{rout2026roadblock} extends it to custom microscaling formats.
-% TODO(user): Ten-Four v4 overlap / double-blind -- Ten-Four (arXiv 2512.00053v4) also describes FEDP-2K, 2:4 resource rows, WGMMA
+% TODO(user): Ten-Four v4 overlap / double-blind -- Ten-Four (arXiv 2512.00053v4) also describes 2:4 resource rows, WGMMA
 % micro-ops and Llama-3.2-1B results of the tensor core it belongs to, and FourShadow's FEDP is Ten-Four (para:datatypes-fedp).
 % Sources: Virgo section 3 (Vortex SIMT cores, Gemmini at the cluster), section 4 ("the indivisible atom of computation is a
 % threadblock- or workgroup-level matrix multiplication"). CoopWarp HPCA'25 abstract (tensor core integrated into Vortex, cooperative

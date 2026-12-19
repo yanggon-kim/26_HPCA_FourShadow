@@ -63,7 +63,7 @@ for i in range(2):
         box(138 + 23 * j, y, cw, ch, f"n{j}", kind="logic", fs=6.5)
 edge([(139, 50), (139, 53), (182, 53), (182, 50)], arrow=False, color="#9c7a1b")
 label(126, 55, "bank row = 2 blocks (NT 8, 32),", fs=6.5)
-label(126, 63, "1 block at NT 16 or with 2K FEDP", fs=6.5)
+label(126, 63, "1 block at NT 16", fs=6.5)
 label(126, 71, "stride ≠ 0: row-major A, K-major B", fs=6.5)
 
 # ---------------------------------------------------------------- panel 2

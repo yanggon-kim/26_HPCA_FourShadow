@@ -159,18 +159,10 @@ $\mathit{NRC}{=}8$ is the accumulator count of the base tensor core. The micro-o
 \textbf{Consistency without a barrier.} The warps of a warpgroup are not synchronized cycle by cycle: each warp's sequencer advances independently, and three checks, combined in the $\mathit{ready}[b]$ condition of Fig.~\ref{fig:wgmma_operation}(b), keep the shared state consistent. \emph{(i)~Issue-slot lock.} The first micro-op of an instruction locks its issue slot and the last releases it, so only that warp issues on the slot in between. \emph{(ii)~Single-CTA gate} (the Lockstep block of Figure~\ref{fig:figure_integration}). Each tensor block records the CTA of the instruction it executes from the first to the last compute micro-op, and a WGMMA micro-op waits while another block is inside an instruction of a different CTA. \emph{(iii)~$B$-key match.} The lowest-indexed active block sets the key of the shared $B$ buffer: the offset of the $B$ descriptor, $k$, $n$ and $\mathit{NRC}$. A block whose key differs stalls until the keys agree, and an idle block matches any key, so a CTA with fewer than $\mathit{IW}$ active warps runs unchanged. Each tensor block carries its results through its own result queue to commit.
 
 \begin{comment}
-% P:design-wg-fedp2k
-\textbf{2K-wide FEDP.} The 2K-wide FEDP doubles the dot-product length from $\mathit{tcK}$ to $2\,\mathit{tcK}$ words for every input format, so one micro-op consumes both $K$ blocks of the tile and the dense $K$ steps go from two to one.
-
-% P:design-wg-fedp2k-modes
-In SS mode both halves come from the tile buffers. In dense RS mode a compute micro-op needs two $A$ registers, and its second source field carries the upper half of $A$ in place of the $B$ descriptor; one setup micro-op therefore delivers the $B$ descriptor first, and the compute micro-op for block $m$ reads the lower half of $A$ from \texttt{f}$(24{+}2m)$ and the upper half from \texttt{f}$(25{+}2m)$. The upper half of both operands is zero for WMMA and for sparse WGMMA, which takes one $K$ step with or without the 2K-wide FEDP, so both instructions execute unchanged. We stop at 2K: a wider FEDP makes every unit more expensive and adds fanout across the datapath, and its upper part is idle for every WMMA and sparse instruction.
-
 % P:design-wg-alternatives
-\textbf{Explored alternatives.} Section~\ref{sec:eval_wgmma} also evaluates two variants of this design.
-% TODO(ispass): not in pinned branch d6426cca1 (FEDP latency there does not depend on FEDP2K); data from an earlier commit -- coauthors confirm the commit behind the data.
-The first deepens the FEDP pipeline from four to eight cycles, to absorb the longer multiply and accumulate stages of a 2K-wide unit; its cost is a longer latency for every WMMA and WGMMA micro-op.
+\textbf{Explored alternatives.} Section~\ref{sec:eval_wgmma} also evaluates a variant of this design.
 % TODO(ispass): not in pinned branch d6426cca1 (the metadata SRAM there has only sparse and MX namespaces); data from an earlier commit (results file added in 814951568) -- coauthors confirm the commit behind the data.
-The second holds the descriptors in the per-warp TCU SRAM that stores the sparse metadata (Section~\ref{sec:design_sparse}) in place of \texttt{x10} and \texttt{x11}: the warp writes its descriptors to shared memory and loads them with the metadata-load instruction. This relieves the register file, and its cost is a shared-memory store, a CTA barrier and a load through the load/store unit before the first micro-op.
+It holds the descriptors in the per-warp TCU SRAM that stores the sparse metadata (Section~\ref{sec:design_sparse}) in place of \texttt{x10} and \texttt{x11}: the warp writes its descriptors to shared memory and loads them with the metadata-load instruction. This relieves the register file, and its cost is a shared-memory store, a CTA barrier and a load through the load/store unit before the first micro-op.
 \end{comment}
 
 \subsection{Sparse Tensor Core}\label{sec:design_sparse}
