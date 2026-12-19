@@ -10,7 +10,7 @@
     {hpca2027-latex-template/fig/eval_nt_iw_heatmaps.pdf}
     \caption{(a)~WMMA speedup over the SIMT kernel across threads/warp
     and input precisions. (b)~BF16 WGMMA speedup over an issue width of
-    one across threads/warp and issue widths, with $4\,\mathit{IW}$ warps per core.}
+    one across threads/warp and issue widths, with four warps per core (eight at an issue width of eight).}
     \label{fig:threads_sweep}
     \label{fig:iw_sweep}
 \end{figure}
@@ -24,8 +24,8 @@ The 16-thread peak is a WMMA result. A stream of back-to-back WGMMAs at (IW-4, N
 % Source: EVAL_DEFAULT_DATA.md item 7.1 (stream, SS 32: 1.59 / 2.69 / 3.18 at NT 8 / 16 / 32; run evaldef-stream-20261217) [measured].
 
 % P:eval-nt-area
-In ASAP7, the TCU grows by 1.95$\times$, 3.43$\times$ and 2.00$\times$ from 4 to 8, 16 and 32 threads per warp, at 16 warps and $\mathit{IW}{=}1$ (Fig.~\ref{fig:asic_area}(a), Section~\ref{sec:eval_asic}): each step doubles the FEDP units, and the step from 8 to 16 threads also doubles each unit's dot product. The BF16 speedup of Fig.~\ref{fig:threads_sweep}(a) follows only the latter: it falls by 8--17\% from 4 to 8 threads, rises by 1.65--1.96$\times$ at 16, and falls by 15--30\% at 32 while the TCU doubles to 91.7\,k$\mu$m$^2$. Thirty-two threads thus spend twice the TCU area of 16 for less speedup.
-% Source: fig/src/asic_runs.csv (E1-NT4..NT32 tcu_um2 6852 / 13384 / 45972 / 91747) [area untouched]; BF16 speedups from fig:threads_sweep(a): Part 4 results/EVAL_DEFAULT_DATA.md items 6.8-6.10, eval_default.json fig6a (ba616b739, v3.0.1, default memory) [derived].
+In ASAP7, the TCU grows by 1.98$\times$, 3.40$\times$ and 1.99$\times$ from 4 to 8, 16 and 32 threads per warp, at 16 warps and $\mathit{IW}{=}1$ (Fig.~\ref{fig:asic_area}(a), Section~\ref{sec:eval_asic}): each step doubles the FEDP units, and the step from 8 to 16 threads also doubles each unit's dot product. The BF16 speedup of Fig.~\ref{fig:threads_sweep}(a) follows only the latter: it falls by 8--17\% from 4 to 8 threads, rises by 1.65--1.96$\times$ at 16, and falls by 15--30\% at 32 while the TCU doubles to 100.8\,k$\mu$m$^2$. Thirty-two threads thus spend twice the TCU area of 16 for less speedup.
+% Source: fig/src/fourshadow_asic_expt1.csv (Synopsys DC, E1-NT4..NT32 total_cell_area_um2 7527 / 14874 / 50566 / 100770); BF16 speedups from fig:threads_sweep(a): Part 4 results/EVAL_DEFAULT_DATA.md items 6.8-6.10, eval_default.json fig6a (ba616b739, v3.0.1, default memory) [derived].
 
 \begin{figure}[t]
     \centering
@@ -39,13 +39,12 @@ In ASAP7, the TCU grows by 1.95$\times$, 3.43$\times$ and 2.00$\times$ from 4 to
 
 \subsubsection{Warps/Warpgroup (Issue Width)}\label{sec:eval_iw}
 % P:eval-iw-speedup
-Fig.~\ref{fig:iw_sweep}(b) normalizes BF16 WGMMA at each issue width to an issue width of one, with the warps per core growing as $4\,\mathit{IW}$. The speedup grows with every doubling of the issue width: two gives 1.59--1.95$\times$, four 2.29--3.88$\times$, and eight 2.89--5.65$\times$, 1.26--1.64$\times$ more than four. Instruction issue does not limit the kernel, since the warp scheduler is busy in only 10--26\% of cycles at issue widths four and eight.
-% Source: EVAL_DEFAULT_DATA.md items 6.11-6.15, eval_default.json fig6b (pp kernel sgemm_tcu_wg_pp, NW = 4 IW; IW 8 / IW 4 per K: NT 4 1.57-1.64, NT 8 1.46-1.48, NT 16 1.42-1.48, NT 32 1.26-1.31) [derived]. Scheduler busy 10-26 % at IW 4 and 8: EVAL_DEFAULT_DATA.md item 6.18 (1 - scheduler idle %, perf class 1, run evaldef-iwp1-20261217) [measured].
-% TODO(fig6b): K 128 cells run STAGES 2, and the NT 32, IW 8 cell runs on 128 KB local memory (EVAL_DEFAULT_DATA.md section 4).
+Fig.~\ref{fig:iw_sweep}(b) normalizes BF16 WGMMA at each issue width to an issue width of one, with four warps per core and eight at an issue width of eight. An issue width of two gives 1.30--1.78$\times$, four 1.17--2.44$\times$ and eight 0.85--3.18$\times$. The gain from four to eight shrinks as the warp widens: 1.75--1.80$\times$ at 4 threads per warp, 1.26--1.70$\times$ at 8, 1.01--1.26$\times$ at 16 and 0.73--1.00$\times$ at 32, where an issue width of eight is no faster than four and slower for $K{\le}512$. At an issue width of eight, one warpgroup occupies all eight warps of the core.
+% Source: SimX rerun 2026-12-18, evaluation/fig6_dbuf_20261218/raw.csv group b (sgemm_tcu_wg_dxa + DXA_DOUBLE_BUFFER, BF16, WGMMA SS, NRC 32, NW = max(4, IW), M = N = 128, K 128-1024; vortex_wt_hpca_scaling 0b75f20d6 + TcuTbuf tag fix); speedup = cycles at IW 1 / cycles at IW. IW 8 / IW 4 per NT over K: NT 4 1.75-1.80, NT 8 1.26-1.70, NT 16 1.01-1.26, NT 32 0.73-1.00 [derived].
 
 % P:eval-iw-area
-Synthesized alone at 16 threads per warp, the TCU grows almost linearly in area with the issue width (Fig.~\ref{fig:asic_area}(b)), from 58.6 to 115.6 and 230.6\,k$\mu$m$^2$ at $\mathit{IW}{=}1$, 2 and 4, and to an estimated 455--462\,k$\mu$m$^2$ at $\mathit{IW}{=}8$. An issue width of eight thus doubles the TCU of four for only 1.42--1.48$\times$ more speed at 16 threads, so $\mathit{IW}{=}4$ is the practical optimum.
-% Source: fig/src/asic_area_speedup.py (b) (= asic_iw.py; standalone-TCU ASAP7 synthesis at NT 16; IW 8 projected from IW <= 4). The speedups of fig:asic_area(b) are not printed. IW 8 over IW 4 at NT 16: 1.42-1.48x (eval_default.json fig6b, 16|K [2]/[1]) [derived].
+Each issue slot adds a tensor block, so at 32 threads per warp the TCU grows from 100.8\,k$\mu$m$^2$ at $\mathit{IW}{=}1$ to an estimated 201.5, 403.1 and 806.2\,k$\mu$m$^2$ at $\mathit{IW}{=}2$, 4 and 8 (Fig.~\ref{fig:asic_area}(b)). An issue width of eight thus doubles the TCU of four for 0.73--1.00$\times$ of its speed at 32 threads, so $\mathit{IW}{=}4$ is the practical optimum.
+% Source: fig/src/asic_area_speedup.py (b): Synopsys DC E1-NT32 TCU 100,770 um^2 (fig/src/fourshadow_asic_expt1.csv) times IW [estimated: one tensor block per issue slot]; IW 8 / IW 4 at NT 32: 0.73-1.00x (raw.csv group b) [derived].
 
 \subsubsection{Sparse Tensor Cores}\label{sec:eval_sparse_sym}
 % P:eval-sparse-sym
@@ -120,11 +119,12 @@ More accumulator registers cut the cycles of a long-$K$ GEMM (Fig.~\ref{fig:nrc_
 
 \subsubsection{Area Cost of the Tensor-Core Extensions}
 % P:eval-ext-area
-In the full-featured FourShadow core of the feature ladder (Section~\ref{sec:eval_asic}), each extension adds the following:
+At 32 threads per warp, the WMMA-only TCU is 100,770\,$\mu$m$^2$ and draws 193.9\,mW (Section~\ref{sec:eval_asic}); each extension adds the following:
 \begin{itemize}
-    \item \textbf{2:4 sparsity} adds 1,745\,$\mu$m$^2$ (10\%) to the TCU for the metadata SRAM and the gather logic that selects the kept $B$ values; the core grows by 0.4\%.
-    \item \textbf{WGMMA with DXA} adds 11,419\,$\mu$m$^2$ (3.9\%) and 3.2\% power, of which the DXA engine is 9,285\,$\mu$m$^2$ and the TCU's tile buffers and control 1,571\,$\mu$m$^2$.
+    \item \textbf{2:4 sparsity} adds 17,902\,$\mu$m$^2$ (17.8\%) and 21.8\% power, of which the metadata storage and the gather logic that selects the kept $B$ values are 16,790\,$\mu$m$^2$.
+    \item \textbf{WGMMA} adds 2,938\,$\mu$m$^2$ (2.9\%) and 0.6\% power, of which the tile buffers and their control are 2,685\,$\mu$m$^2$.
 \end{itemize}
+% Source: fig/src/fourshadow_asic_expt3.csv and fourshadow_asic_expt3_breakdown.csv (Synopsys DC, VX_tcu_unit_top, NT 32, NW 16, IW 1): E3-A WMMA 100,770.2 um^2 / 193.86 mW; E3-B +WGMMA 103,707.8 / 195.03 (WGMMA total = tile buffers 2,656.4 + control 28.4 = 2,684.7); E3-C +2:4 118,672.1 / 236.17 (sparse metadata + gather 16,789.7). The DXA engine is outside the TCU and not part of these runs.
 
 % FPGA Design Flow section commented out (2026-12-18).
 % \subsection{FPGA Design Flow}\label{sec:eval_fpga}
