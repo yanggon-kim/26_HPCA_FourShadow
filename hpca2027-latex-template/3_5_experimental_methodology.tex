@@ -2,7 +2,18 @@
 \label{sec:methodology}
 
 % P:meth-platform
-FourShadow is implemented in Vortex~\cite{vortex}, and its performance is measured in processor cycles on SimX.
+FourShadow is implemented in the RTL of Vortex~\cite{vortex} and in SimX, its cycle-level simulator. Its performance is measured in processor cycles on SimX, and a Verilator simulation of the RTL validates SimX (Section~\ref{sec:eval_validation}).
+% Fig. 7 (VII-A1) placed after meth-platform: met in the right column of page 7, so it renders at the top of that column (user 2026-12-19: Fig. 7 in p. 7 R, Fig. 8 in p. 8 L)
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]
+    {hpca2027-latex-template/fig/eval_nt_iw_heatmaps.pdf}
+    \caption{(a)~WMMA speedup over the SIMT kernel across threads/warp
+    and input precisions. (b)~BF16 WGMMA speedup over an issue width of
+    one across threads/warp and issue widths, with four warps per core (eight at an issue width of eight).}
+    \label{fig:threads_sweep}
+    \label{fig:iw_sweep}
+\end{figure}
 
 \subsection{Hardware Configuration}\label{sec:method_hw}
 

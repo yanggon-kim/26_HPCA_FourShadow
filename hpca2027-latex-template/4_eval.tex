@@ -3,17 +3,6 @@
 \subsection{Scaling Across the SIMT Hierarchy}\label{sec:eval_hierarchy}
 
 \subsubsection{Threads/Warp}\label{sec:eval_threads}
-% float placed before eval-nt-speedup: met in the column where VII starts, so Fig. 6 renders at its top
-\begin{figure}
-    \centering
-    \includegraphics[width=\columnwidth]
-    {hpca2027-latex-template/fig/eval_nt_iw_heatmaps.pdf}
-    \caption{(a)~WMMA speedup over the SIMT kernel across threads/warp
-    and input precisions. (b)~BF16 WGMMA speedup over an issue width of
-    one across threads/warp and issue widths, with four warps per core (eight at an issue width of eight).}
-    \label{fig:threads_sweep}
-    \label{fig:iw_sweep}
-\end{figure}
 % Figures 6, 7 and 9 (data): Part 4 00_doc/vortex-wgdxa2k/results/EVAL_DEFAULT_DATA.md and eval_default.json, upstream perf/wgmma ba616b739, toolchain v3.0.1, default memory, one core [measured, SimX cycles]; PDFs = figures/evaldef/paper/fig{6,7,9}_compact.pdf.
 % P:eval-nt-speedup
 Figure~\ref{fig:threads_sweep}(a) compares WMMA with the SIMT FP32 kernel at the same thread count, at (IW-1, NW-4). Sixteen threads per warp give the highest speedup in every row, peaking at 10.82$\times$ for FP8 inputs. Thirty-two threads, the common warp size, fall below 16 in every row.
@@ -128,6 +117,10 @@ At 32 threads per warp, the WMMA-only TCU is 100,770\,$\mu$m$^2$ and draws 193.9
 
 \subsection{End-to-End Evaluation}\label{sec:eval_e2e}
 
+% P:eval-e2e
+Figure~\ref{fig:akili_e2e} shows the end-to-end speedup of seven inference workloads on one FourShadow core with 32 threads per warp, 64 warps, an issue width of 4, 228\,KB of 32-banked shared memory, a 256\,KB L1, a 50\,MB L2 and HBM3 at 3.35\,TB/s. The workloads are a CNN convolution layer, NeRF, a mixture-of-experts layer (MoE), one Llama-3.2-1B layer in prefill and decode, a two-layer GCN, and FlashAttention. In geometric mean, sparse WMMA is 1.01$\times$ faster than WMMA, WGMMA 2.04$\times$ and sparse WGMMA 2.71$\times$. Sparse WMMA gains little end-to-end because it loads the sparsity mask every step, which WMMA cannot easily overlap as WGMMA does with its DXA-staged metadata.
+% Source: run logs logs_nv/ on orcas1 (perf/wgmma ba616b739, FEDP 1K, VM off); cycles and speedups in fig/src/akili_e2e_speedup.py; geometric means over CNN, NeRF, MoE, prefill, decode, GCN (sparse WMMA GCN = 1.01 from the micro-optimized run); FlashAttention excluded (no sparse mode); WGMMA over all seven = 2.42x [measured / derived].
+% float placed after eval-e2e: met in the right column of page 9, so Fig. 11 renders at the top of that column above Table III (2026-12-19)
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]
@@ -135,10 +128,6 @@ At 32 threads per warp, the WMMA-only TCU is 100,770\,$\mu$m$^2$ and draws 193.9
     \caption{End-to-end speedup over WMMA on one FourShadow core.}
     \label{fig:akili_e2e}
 \end{figure}
-
-% P:eval-e2e
-Figure~\ref{fig:akili_e2e} shows the end-to-end speedup of seven inference workloads on one FourShadow core with 32 threads per warp, 64 warps, an issue width of 4, 228\,KB of 32-banked shared memory, a 256\,KB L1, a 50\,MB L2 and HBM3 at 3.35\,TB/s. The workloads are a CNN convolution layer, NeRF, a mixture-of-experts layer (MoE), one Llama-3.2-1B layer in prefill and decode, a two-layer GCN, and FlashAttention. In geometric mean, sparse WMMA is 1.01$\times$ faster than WMMA, WGMMA 2.04$\times$ and sparse WGMMA 2.71$\times$. Sparse WMMA gains little end-to-end because it loads the sparsity mask every step, which WMMA cannot easily overlap as WGMMA does with its DXA-staged metadata.
-% Source: run logs logs_nv/ on orcas1 (perf/wgmma ba616b739, FEDP 1K, VM off); cycles and speedups in fig/src/akili_e2e_speedup.py; geometric means over CNN, NeRF, MoE, prefill, decode, GCN (sparse WMMA GCN = 1.01 from the micro-optimized run); FlashAttention excluded (no sparse mode); WGMMA over all seven = 2.42x [measured / derived].
 
 \subsection{Simulator Validation}\label{sec:eval_validation}
 % table source before eval-rtl-validation: [t], renders in the column where VII-D starts

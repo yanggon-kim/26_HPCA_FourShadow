@@ -2,13 +2,7 @@
 \label{sec:design}
 
 % P:design-roadmap
-This section first gives an overview of FourShadow. It then describes the base tensor core that FourShadow extends and the concepts it depends on, the issue width with its warpgroups and shared memory, and finally FourShadow's two components.
-
-\subsection{Overview of FourShadow}
-\label{sec:design_overview}
-
-% P:design-overview
-FourShadow extends the base tensor core of each Vortex core with two components, shown in the complete datapath of Fig.~\ref{fig:figure_integration}. The warp-group tensor core reads its operands from shared memory through the Warp-Group Tile Buffer Subsystem, and the sparse tensor core adds 2:4 structured sparsity.
+FourShadow extends the base tensor core of each Vortex core with two components, shown in the complete datapath of Fig.~\ref{fig:figure_integration}: the warp-group tensor core reads its operands from shared memory through the Warp-Group Tile Buffer Subsystem, and the sparse tensor core adds 2:4 structured sparsity. This section first describes the base tensor core and the concepts it depends on, then the issue width with its warpgroups and shared memory, and finally the two components.
 
 \subsection{Base Tensor Core}
 \label{sec:bg_tcu}

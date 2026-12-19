@@ -60,12 +60,12 @@ own terms (open, configurable), never as a comparison with NVIDIA (the "independ
   - Numbers: 10.18× ← eval-fpga-e2e
   - Cites: —
   - Links: → eval-nt-speedup, eval-nt-area, eval-iw-area, eval-sparse-sym, eval-nrc, eval-fpga-e2e
-- **[intro-contrib]** (contribution list; 2026-12-18 tool-paper reframing, item wording fixed by the user: ISPASS judges tool papers "primarily on their potential to enable and amplify future research")
-  - Message: Three contributions: (1) a characterization of GEMM on the SIMT-only Vortex core that traces its inefficiency to thread-level compute within the 32 registers of a RISC-V thread; (2) FourShadow itself, WMMA, WGMMA and 2:4 sparsity on both in synthesizable RTL and SimX with threads per warp, issue width and data format as build parameters, the only Vortex tensor core with WGMMA or 2:4 sparsity, or in the core in both RTL and a cycle-level simulator (Table I: Virgo RTL only at cluster level, CoopWarp SimX only, Ten-Four a datapath unit); (3) what FourShadow enables: hierarchy sweeps with ASAP7 area, a roofline in which tensor cores turn GEMM from instruction-bound into DRAM-bound with the remaining gaps in data movement, a sparsity study whose speedups follow the operand mapping, and an FPGA run with 10.18× Llama-3.2-1B prefill speedup.
+- **[intro-contrib]** (contribution list; 2026-12-18 tool-paper reframing, item wording fixed by the user: ISPASS judges tool papers "primarily on their potential to enable and amplify future research"; item 3 rewritten by the user's brief 2026-12-19, at most the old item's 60 words)
+  - Message: Three contributions: (1) a characterization of GEMM on the SIMT-only Vortex core that traces its inefficiency to thread-level compute within the 32 registers of a RISC-V thread; (2) FourShadow itself, WMMA, WGMMA and 2:4 sparsity on both in synthesizable RTL and SimX with threads per warp, issue width and data format as build parameters, the only Vortex tensor core with WGMMA or 2:4 sparsity, or in the core in both RTL and a cycle-level simulator (Table I: Virgo RTL only at cluster level, CoopWarp SimX only, Ten-Four a datapath unit); (3) findings that need RTL area next to SimX cycles: 16 threads per warp maximize WMMA speedup while 32 double the tensor-core area for less (Fig. 9(a)); 2:4 sparsity speeds up asymmetric configurations but leaves symmetric ones close to dense, because a micro-op cannot name a second B register; WGMMA runs real inference workloads 2.04× faster than WMMA in geometric mean.
   - Floats: Table tab:related_work_comparison (pointer, item 2)
-  - Numbers: 10.18× ← eval-fpga-e2e (also in intro-findings)
+  - Numbers: 2.04× ← eval-e2e (also in intro-findings, abstract, concl)
   - Cites: —
-  - Links: → sec:motivation (mot-work-per-instr, mot-register-budget, mot-common-cause); → sec:design, rel-prior / Table I; → sec:eval_asic (meth-asic), sec:eval_hierarchy (eval-nt-speedup, eval-nt-area, eval-iw-speedup, eval-iw-area, eval-sparse-sym), sec:eval_roofline (eval-roofline, eval-roofline-gap), sec:eval_fpga (eval-fpga-e2e)
+  - Links: → sec:motivation (mot-work-per-instr, mot-register-budget, mot-common-cause); → sec:design, rel-prior / Table I; → eval-nt-speedup, eval-nt-area (Fig. 9(a)), eval-sparse-sym, design-sp-sym, eval-e2e
 
 ## II. Background  (hpca2027-latex-template/2_background.tex)
 Sources (read-only): main's `00_doc/ispass_direction/riscv_vs_nvidia/PRELIM_REPORT.md` [PR] (§3.1 ISA, §3.2 scheduling, §3.3 T1,
@@ -263,27 +263,21 @@ and 2:4 rows of the tensor core it belongs to), and anything about CoopWarp beyo
 Captured 2026-11-29 from the source, then changed (user via main): V-G "Programming Model" and its figure (fig:sw_integrationv4,
 Fig. 6; PDF stays in fig/) removed with its paragraphs (exposed primitives, metadata packing, operand and metadata delivery, tile
 stride) and the commented-out ISA table and encoding text; the tile-stride fact moved into design-wg-buffers as one sentence; the
-roadmap now ends at sec:design_sparse; 2026-12-17 (user): Overview first (V-A), then Base Tensor Core (V-B), Issue Width (V-C), Shared Memory and DXA (V-D), Warp-group (V-E), Sparse (V-F), design text only reordered; the overview no longer points to a programming model; the sparse-B reason stays inline
+roadmap now ends at sec:design_sparse; 2026-12-17 (user): Overview first (V-A), then Base Tensor Core (V-B), Issue Width (V-C), Shared Memory and DXA (V-D), Warp-group (V-E), Sparse (V-F), design text only reordered; the overview no longer points to a programming model; the sparse-B reason stays inline; 2026-12-19 (user): V-A Overview removed, its paragraph merged into design-roadmap, so Base Tensor Core is V-A … Sparse V-E
 ("the four registers a micro-op names", spelled out as A, B, C, D in design-sp-sym).
 
-- **[design-roadmap]** (section opener, no head)
-  - Message: The section first gives an overview of FourShadow, then describes the base tensor core it extends, the issue width with its warpgroups and shared memory, and finally FourShadow's two components.
-  - Floats: —
+- **[design-roadmap]** (section opener, no head; absorbed the former design-overview paragraph and its V-A "Overview of FourShadow" subsection, user 2026-12-19)
+  - Message: FourShadow extends the base tensor core of each Vortex core with the warp-group tensor core, which reads its operands from shared memory through the Warp-Group Tile Buffer Subsystem, and the sparse tensor core, which adds 2:4 sparsity, both shown in the datapath figure; the section describes the base tensor core and its concepts, then the issue width with warpgroups and shared memory, then the two components.
+  - Floats: Fig. fig:figure_integration (figure*, source at the start of Section IV, 2_5_related_work.tex)
   - Numbers: —
   - Cites: —
-  - Links: → sec:design_overview, sec:bg_tcu … sec:bg_smem, sec:design_wgmma … sec:design_sparse
-- **[design-overview]** (V-A "Overview of FourShadow", `sec:design_overview`; moved to the front of V, user 2026-12-17)
-  - Message: FourShadow extends the base tensor core of each Vortex core (Section V-B) with the warp-group tensor core, which reads its operands from shared memory through the Warp-Group Tile Buffer Subsystem, and the sparse tensor core, which adds 2:4 sparsity; the datapath figure shows both.
-  - Floats: Fig. fig:figure_integration (figure*, source right after design-roadmap, before the V-A heading; Fig. 3 since the 2026-12-18 roofline move)
-  - Numbers: —
-  - Cites: —
-  - Links: → sec:bg_tcu, design-wg-*, design-sp-*
-- **[design-tcu-unit]** (V-B "Base Tensor Core", `sec:bg_tcu`)
+  - Links: → sec:bg_tcu … sec:bg_smem, sec:design_wgmma … sec:design_sparse, design-wg-*, design-sp-*
+- **[design-tcu-unit]** (V-A "Base Tensor Core", `sec:bg_tcu`)
   - Message: The base tensor core is the TCU, a functional unit in each core's execute stage that shares the core's front end, register file, shared memory and caches and executes WMMA.
   - Floats: fig:figure_integration (cited)
   - Numbers: —
   - Cites: —
-  - Links: → design-overview
+  - Links: → design-roadmap
 - **[design-tcu-wmma]**
   - Message: WMMA computes D = AB + C on a grid of FEDP units, each computing one output element (Eq. eq:fedp).
   - Floats: —
@@ -314,7 +308,7 @@ roadmap now ends at sec:design_sparse; 2026-12-17 (user): Overview first (V-A), 
   - Numbers: four stages, four cycles
   - Cites: rout2026tenfouropensourcefuseddot
   - Links: —
-- **[design-iw-def]** (V-C "Issue Width and Warpgroups", `sec:bg_issue`)
+- **[design-iw-def]** (V-B "Issue Width and Warpgroups", `sec:bg_issue`)
   - Message: The issue width is the number of warps a core issues from per cycle, one per issue slot.
   - Floats: —
   - Numbers: —
@@ -326,7 +320,7 @@ roadmap now ends at sec:design_sparse; 2026-12-17 (user): Overview first (V-A), 
   - Numbers: 32 threads, four warps
   - Cites: luo2025dissectingnvidiahopperarchitecture
   - Links: → design-wg-warpgroup
-- **[design-smem-banks]** (V-D "Shared Memory and DXA", `sec:bg_smem`)
+- **[design-smem-banks]** (V-C "Shared Memory and DXA", `sec:bg_smem`)
   - Message: Shared memory is a per-core scratchpad of NT banks, one per thread of a warp.
   - Floats: —
   - Numbers: 2 KB per bank, 8 KB floor; 8/16/32/64 KB
@@ -338,7 +332,7 @@ roadmap now ends at sec:design_sparse; 2026-12-17 (user): Overview first (V-A), 
   - Numbers: —
   - Cites: nvidia2022hopper
   - Links: → design-wg-operands
-- **[design-wg-warpgroup]** (V-E "Warp-group Tensor Core", `sec:design_wgmma`) "Warpgroup and tensor blocks."
+- **[design-wg-warpgroup]** (V-D "Warp-group Tensor Core", `sec:design_wgmma`) "Warpgroup and tensor blocks."
   - Message: WGMMA lets the warps of a warpgroup compute one matrix product, each warp on its own tensor block; all warps read the same B, so the warpgroup extends the tile in M only, to 2·IW·tcM rows.
   - Floats: Fig. fig:wgmma_operation (first cite; float restored 2026-12-12 with a minimal caption; since 2026-12-18 its source sits after design-wg-tile so it is met on p. 6 and lands at p. 6 L top, user; p. 7 L on 2026-12-17)
   - Numbers: NT 32, IW 4: four 8×4 blocks, 64-row tile
@@ -380,7 +374,7 @@ roadmap now ends at sec:design_sparse; 2026-12-17 (user): Overview first (V-A), 
   - Numbers: four → eight cycles
   - Cites: —
   - Links: → sec:eval_wgmma
-- **[design-sp-def]** (V-F "Sparse Tensor Core", `sec:design_sparse`) "2:4 Structured Sparsity."
+- **[design-sp-def]** (V-E "Sparse Tensor Core", `sec:design_sparse`) "2:4 Structured Sparsity."
   - Message: The sparse tensor core executes WMMA and WGMMA on a 2:4-pruned A stored compressed with metadata; B stays dense.
   - Floats: —
   - Numbers: —
@@ -416,11 +410,11 @@ Rules (user via main, 2026-11-29, ISPASS redirect): no NVIDIA comparison; the H1
 (sec:eval_nrc); the RTX 5080 column and the warp-level comparison are gone; the ASIC setup moved here from the Evaluation.
 
 - **[meth-platform]** (section opener, no head)
-  - Message: FourShadow is measured on Vortex, in simulated cycles on SimX and end to end on an FPGA, and an H100 appears only as a reference trend.
+  - Message: FourShadow is implemented in Vortex's RTL and in SimX, its cycle-level simulator; performance is measured in SimX processor cycles, and the RTL, simulated with Verilator, validates SimX (VII-D).
   - Floats: —
   - Numbers: —
   - Cites: vortex
-  - Links: → eval-nrc
+  - Links: → eval-rtl-validation (sec:eval_validation)
 - **[meth-config]** (VI-A "Hardware Configuration", `sec:method_hw`)
   - Message: Table II lists the single core's configurations; configurations are named (IW-x, NW-y), NRC is a kernel parameter; memory is the Vortex default, whose parameters Table II lists (2026-12-18: prose specs moved into the table); each NRC pairs with the wgmma.m64nNk16 of equal warp-group tile for the H100 curves.
   - Floats: Table tab:config (first cite; FourShadow only, two parameter/value pairs per row, one column wide; 2026-12-17: NW 4–64, the FEDP-width row replaced by "Shared mem. 64 KB"; 2026-12-18: memory rows L1 D-cache / L2 / DRAM and the SimX core clock added, "Clock freq." renamed to the synthesis clock)
@@ -547,7 +541,7 @@ subsection, meth-asic, the design text.
 | float | label | source | first-citing id | lands |
 |---|---|---|---|---|
 | Fig. 1, one-column `figure` `[t]`, `fig/roofline_512.pdf` (Part 4 `fig1_roofline_motiv.pdf`, 252 × 116 pt; caption "Roofline of a $512^3$ GEMM on one core (tensor cores FP16, SIMT FP32).") | fig:roofline | 2_3_motivation.tex, after mot-setting (moved from 4_eval.tex VII-B, 2026-12-18) | mot-setting (again mot-simt-gap; cited back by eval-roofline) | PDF p. 3 top of the left column (source met in p. 3 L, where the opener ends) |
-| Fig. 2, one-column `figure` `[t]`, (a)(b) side by side, legend of (b) on top, `fig/motiv_simt3.pdf` (script `fig/src/motiv_simt3.py`; 252 × 99 pt; panel (c) and the binding-limit labels of (a) removed, user via main 2026-12-14) | fig:motiv_simt | 2_3_motivation.tex, after mot-work-per-instr (moved there 2026-12-18 so that it does not stack under Fig. 1 in p. 3 L) | mot-tuned-baseline ((b) mot-work-per-instr) | PDF p. 3 top of the right column. (Was Fig. 1, p. 3 L top, until 2026-12-18.) |
+| Fig. 2, one-column `figure` `[t]`, (a)(b) side by side, legend of (b) on top, `fig/motiv_simt3.pdf` (script `fig/src/motiv_simt3.py`; 252 × 99 pt; panel (c) and the binding-limit labels of (a) removed, user via main 2026-12-14) | fig:motiv_simt | 2_3_motivation.tex, after mot-gemv-bytes (moved there 2026-12-19, user: Fig. 2 in p. 3 R; after mot-work-per-instr it was met in p. 3 L and stacked under Fig. 1) | mot-tuned-baseline ((b) mot-work-per-instr) | PDF p. 3 top of the right column (build 2026-12-19). |
 
 ## Float map (Section IV)
 | float | label | source | first-citing id | lands |
@@ -555,23 +549,23 @@ subsection, meth-asic, the design text.
 | Table I, one-column `table`, placement `[t]` | tab:related_work_comparison | 2_5_related_work.tex, right after the IV heading (moved from the end of the section, 2026-12-18) | rel-prior (the Introduction cites it first) | PDF p. 4 top of the left column since the 2026-12-18 roofline move (Section IV now starts on p. 4 L; was p. 3 R top, user 2026-12-18) |
 | (the tiling figure is Fig. 4, see the Sections V–VII map) | fig:tiling_equations | — | design-tcu-tile | — |
 
-## Float map (Sections V–VII), build 2026-12-18 after the roofline move to the Motivation (11 PDF pages, no cover; References p. 10 L y≈565); rows Fig. 9 onward re-measured 2026-12-19 after VII-D (References p. 10 L top, body 9.00)
+## Float map (Sections V–VII), build 2026-12-18 after the roofline move to the Motivation (11 PDF pages, no cover; References p. 10 L y≈565); rows Fig. 6 onward re-measured 2026-12-19 after the user's five edits (V-A Overview merged, Figs. 2/7/8 moved; References p. 9 R y≈607, body ≈ 8.92)
 Every figure before the old Fig. 9 shifted by one number (the roofline became Fig. 1) and about one column later in the page flow (Motivation +1
 paragraph + Fig. 1); the user's 2026-12-18 float pages (Fig. 2 → p. 4, Figs. 3/4 → p. 5, Fig. 5 → p. 6, Table II → p. 7 L top) no longer hold.
 | float | label | source | first-citing id | lands |
 |---|---|---|---|---|
 | Fig. 3, figure*, `fig/fourshadow_uarch_v3.pdf` | fig:figure_integration | 2_5_related_work.tex, after Table I at the start of Section IV | intro-fourshadow | p. 5 top (both columns) |
 | Fig. 4 | fig:tiling_equations | 3_methodology.tex, after design-tcu-regmap | design-tcu-tile | p. 5 L under Fig. 3 |
-| Fig. 5 | fig:figure_register_mapping | 3_methodology.tex, after design-smem-banks in V-D | design-tcu-regmap | p. 6 L top |
-| Fig. 6 | fig:wgmma_operation | 3_methodology.tex, after design-wg-tile | design-wg-warpgroup | p. 6 R |
-| Table II | tab:config | 3_methodology.tex, after design-sp-uarch (`[t]`) | meth-config | p. 7 R top |
-| Fig. 7 | fig:threads_sweep, fig:iw_sweep | 4_eval.tex, after the VII-A1 heading | eval-nt-speedup | p. 8 L top |
-| Fig. 8 | fig:wg_nt_sparse | 4_eval.tex, after eval-nt-area | eval-nt-wgmma | p. 8 R top |
-| Fig. 9 | fig:asic_area | 4_eval.tex, after eval-sparse-sym | eval-nt-area | p. 8 R under Fig. 8 (build 2026-12-19) |
+| Fig. 5 | fig:figure_register_mapping | 3_methodology.tex, after design-smem-banks in V-C | design-tcu-regmap | p. 6 L top |
+| Fig. 6 | fig:wgmma_operation | 3_methodology.tex, after design-wg-tile | design-wg-warpgroup | p. 6 L top (build 2026-12-19; was p. 6 R before the V-A merge shortened the text) |
+| Table II | tab:config | 3_methodology.tex, after design-sp-uarch (`[t]`) | meth-config | p. 7 L top |
+| Fig. 7 | fig:threads_sweep, fig:iw_sweep | 3_5_experimental_methodology.tex, after meth-platform (`[t]`; moved from the VII-A1 heading 2026-12-19, user: Fig. 7 in p. 7 R) | eval-nt-speedup | p. 7 R top (one column before its first citation on p. 8 L) |
+| Fig. 8 | fig:wg_nt_sparse | 4_eval.tex, after eval-nt-area | eval-nt-wgmma | p. 8 L top (user 2026-12-19) |
+| Fig. 9 | fig:asic_area | 4_eval.tex, after eval-sparse-sym | eval-nt-area | p. 8 R top (build 2026-12-19) |
 | (Fig. 1) | fig:roofline | moved to 2_3_motivation.tex (Section III map) | mot-setting | p. 3 L |
 | Fig. 10 | fig:nrc_h100 | 4_eval.tex, after the VII-B2 heading | eval-nrc | p. 9 L top (build 2026-12-19; regenerated 1.85 → 1.2 in tall, fonts ≥ 8 pt) |
-| Fig. 11 | fig:akili_e2e | 4_eval.tex, after the VII-C heading | eval-e2e | p. 9 R top (build 2026-12-19) |
-| Table III | tab:rtlval | 4_eval.tex, after the VII-D heading (`[t]`) | eval-rtl-validation | p. 9 R under Fig. 11 (build 2026-12-19: the end-of-body space the user chose; Fig. 10 now 86 pt tall, p. 9 L top; References p. 10 L top = body 9.00) |
+| Fig. 11 | fig:akili_e2e | 4_eval.tex, after eval-e2e (moved 2026-12-19: after the VII-C heading it was met in p. 9 L and stacked under Fig. 10) | eval-e2e | p. 9 R top (build 2026-12-19) |
+| Table III | tab:rtlval | 4_eval.tex, after the VII-D heading (`[t]`) | eval-rtl-validation | p. 9 R under Fig. 11 (build 2026-12-19 after the five edits; References p. 9 R y≈607) |
 
 ## VIII. Conclusion  (hpca2027-latex-template/5_conclusion.tex)
 - **[concl]** (one paragraph)
