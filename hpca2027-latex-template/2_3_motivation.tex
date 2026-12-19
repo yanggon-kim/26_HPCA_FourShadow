@@ -16,7 +16,7 @@ We characterize GEMM and the general matrix-vector multiplication (GEMV) of LLM 
     \centering
     \includegraphics[width=\columnwidth]
     {hpca2027-latex-template/fig/roofline_512.pdf}
-    \caption{Roofline of a $512^3$ GEMM on one core (tensor cores FP16, SIMT FP32).}
+    \caption{Roofline of a $512^3$ GEMM on one FourShadow core (tensor cores FP16, SIMT FP32), with Virgo (one cluster) and CoopWarp (one core) from their published runs. Hollow markers: DRAM traffic not reported.}
     \label{fig:roofline}
 \end{figure}
 
