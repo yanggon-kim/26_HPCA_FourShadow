@@ -155,7 +155,7 @@ def frame(ax, grid_axis):
 
 # (a) horizontal bars, top to bottom in chain order, then the hatched Ideal SIMT bar (a cap, not a measured kernel);
 # value inside the bar end
-LABELS_A = ["Reference", "16 warps", "K-major A", "Ideal SIMT"]
+LABELS_A = ["Reference", "16 Warps", "K-Major A", "Ideal SIMT"]
 n = len(CHAIN) + 1
 ys = list(range(n))[::-1]
 for y, (label, _, pct, _, _, _) in zip(ys, CHAIN):
@@ -170,17 +170,17 @@ ax_a.set_yticklabels(LABELS_A)
 ax_a.set_ylim(-0.5, n - 0.5)
 ax_a.set_xlim(0, 100)
 ax_a.set_xticks([0, 50, 100])
-ax_a.set_xlabel("% of lane peak", labelpad=1)
+ax_a.set_xlabel("% of Lane Peak", labelpad=1)
 frame(ax_a, "x")
 panel_letter("a", 0.0)
 
 # (b) 100 % stacked bars: share of warp instructions by role per thread tile; FMA share printed in the FMA segment
 STYLE = {  # role: (face, hatch, legend label); FMA darkest, then the ramp, a hatch where the ramp runs out
     "FMA": ("black", None, "FMA"),
-    "global load": (GRAY3, None, "load"),
-    "integer/address": (GRAY2, None, "address"),
-    "spill/fill": ("white", "xxxx", "spill/fill"),
-    "control/other": (GRAY1, None, "control"),
+    "global load": (GRAY3, None, "Load"),
+    "integer/address": (GRAY2, None, "Address"),
+    "spill/fill": ("white", "xxxx", "Spill/Fill"),
+    "control/other": (GRAY1, None, "Control"),
 }
 xb = list(range(len(TILES)))
 for x, key in zip(xb, TILE_KEYS):
@@ -198,8 +198,8 @@ ax_b.set_xticklabels(TILES)
 ax_b.set_xlim(-0.5, len(TILES) - 0.5)
 ax_b.set_ylim(0, 100)
 ax_b.set_yticks([0, 50, 100])
-ax_b.set_xlabel("thread tile", labelpad=1)
-ax_b.set_ylabel("% of instr.", labelpad=1)
+ax_b.set_xlabel("Thread Tile", labelpad=1)
+ax_b.set_ylabel("% of Instr.", labelpad=1)
 frame(ax_b, "y")
 # legend on top, two rows of three, read row by row in stacking order (bottom segment first)
 order = ["FMA", "spill/fill", "global load", "control/other", "integer/address"]  # column-major fill of ncol=3

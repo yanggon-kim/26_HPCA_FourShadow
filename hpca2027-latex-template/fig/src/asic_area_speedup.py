@@ -64,11 +64,10 @@ print("IW 1/2/4/8 at NT 32 (k um^2):", [f"{v:.1f}" for v in TCU_K_IW])
 
 # ---- check the speedups against the printed heatmap -----------------------------------------------------------------
 if shutil.which("pdftotext") and HEATMAP_PDF.exists():
-    txt = subprocess.run(["pdftotext", "-layout", str(HEATMAP_PDF), "-"], capture_output=True, text=True).stdout
-    a_rows, b_rows = [], []   # rows in print order; panel (a) text sits left of column 40, panel (b) right of it
-    for ln in txt.splitlines():
-        for m in re.finditer(r"\b(128|256|512|1024)((?: +\d+\.\d\d){4})", ln):
-            (a_rows if m.start() < 40 else b_rows).append([float(v) for v in m.group(2).split()])
+    txt = subprocess.run(["pdftotext", "-raw", str(HEATMAP_PDF), "-"], capture_output=True, text=True).stdout
+    txt_a, _, txt_b = txt.partition("(a) WMMA over SIMT")   # raw order: all of panel (a), its title, then panel (b)
+    a_rows, b_rows = ([[float(v) for v in m.group(2).split()]
+                       for m in re.finditer(r"^(128|256|512|1024)((?: +\d+\.\d\d){4})", t, re.M)] for t in (txt_a, txt_b))
     assert len(a_rows) == len(b_rows) == 12, (len(a_rows), len(b_rows))
     for i, k in enumerate(KS):
         assert a_rows[4 + i] == BF16_SPEEDUP[k], (k, a_rows[4 + i])
@@ -112,7 +111,7 @@ def panel(ax, xs, series, labels, place, xlim, xticks, ylim, yticks, yfmt):
     ax.set_yticklabels([yfmt.format(t) for t in yticks])
     ax.tick_params(pad=1.5, labelsize=FS_T)
     ax.grid(alpha=0.3, lw=0.5)
-    ax.set_xlabel("TCU area (kµm$^2$)", fontsize=FS, labelpad=1)
+    ax.set_xlabel("TCU Area (kµm$^2$)", fontsize=FS, labelpad=1)
 
 
 with plt.rc_context(rc):
@@ -129,8 +128,8 @@ with plt.rc_context(rc):
           (0, 880), [0, 200, 400, 600, 800], (0.7, 2.45), [1.0, 1.5, 2.0], "{:.1f}")
     ax_a.set_ylabel("Speedup", fontsize=FS, labelpad=2)
     ax_b.set_ylabel("Speedup", fontsize=FS, labelpad=2)
-    fig.text((25 + 49) / W, 5.5 / H, "(a) Threads per warp", ha="center", va="center", fontsize=FS)
-    fig.text((152 + 48.5) / W, 5.5 / H, "(b) Issue width", ha="center", va="center", fontsize=FS)
+    fig.text((25 + 49) / W, 5.5 / H, "(a) Threads per Warp", ha="center", va="center", fontsize=FS)
+    fig.text((152 + 48.5) / W, 5.5 / H, "(b) Issue Width", ha="center", va="center", fontsize=FS)
     handles = [Line2D([], [], ls="--", marker=STYLE[k][1], color=STYLE[k][0], lw=1.1, ms=3.2) for k in KS]
     fig.legend(handles, [f"$K$={k}" for k in KS], loc="upper center", bbox_to_anchor=(0.5, 1.0), ncol=4,
                fontsize=FS, frameon=False, handlelength=2.0, handletextpad=0.4, columnspacing=1.2, borderpad=0.2)

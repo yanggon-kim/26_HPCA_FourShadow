@@ -44,36 +44,36 @@ def edge(pts, arrow=True, dashed=False, color="#222222", width=0.8):
 
 # ---------------------------------------------------------------- panel 1
 box(2, 2, W - 4, 86, kind="panel", stroke_w=0.6)
-label(5, 5, "(a) Shared memory of one CTA, block-major, NRC = 8", fs=7, bold=True)
+label(5, 5, "(a) Shared Memory of One CTA, Block-Major, NRC = 8", fs=7, bold=True)
 
-label(5, 16, "A: per-warp slice, x10[w]", fs=6.5, bold=True)
+label(5, 16, "A: Per-Warp Slice, x10[w]", fs=6.5, bold=True)
 cw, ch = 22, 10
 for i in range(4):
     y = 26 + 12 * i
     label(5, y + 2, f"w{i}", fs=6.5)
     for j, t in enumerate(["k0m0", "k0m1", "k1m0", "k1m1"]):
         box(17 + 23 * j, y, cw, ch, t, kind="logic", fs=6.5)
-label(5, 76, "block = tcM × fedpK words", fs=6.5)
+label(5, 76, "Block = tcM × fedpK words", fs=6.5)
 
-label(126, 16, "B: one tile for all warps, x11", fs=6.5, bold=True)
+label(126, 16, "B: One Tile for All Warps, x11", fs=6.5, bold=True)
 for i in range(2):
     y = 26 + 12 * i
     label(126, y + 2, f"k{i}", fs=6.5)
     for j in range(4):
         box(138 + 23 * j, y, cw, ch, f"n{j}", kind="logic", fs=6.5)
 edge([(139, 50), (139, 53), (182, 53), (182, 50)], arrow=False, color="#9c7a1b")
-label(126, 55, "bank row = 2 blocks (NT 8, 32),", fs=6.5)
+label(126, 55, "Bank row = 2 blocks (NT 8, 32),", fs=6.5)
 label(126, 63, "1 block at NT 16", fs=6.5)
-label(126, 71, "stride ≠ 0: row-major A, K-major B", fs=6.5)
+label(126, 71, "Stride ≠ 0: row-major A, K-major B", fs=6.5)
 
 # ---------------------------------------------------------------- panel 2
 P2 = 92
 box(2, P2, W - 4, 144, kind="panel", stroke_w=0.6)
-label(5, P2 + 3, "(b) Engine: 4 + 1 tile buffers, one port, four tensor blocks", fs=7, bold=True)
+label(5, P2 + 3, "(b) Engine: 4 + 1 Tile Buffers, One Port, Four Tensor Blocks", fs=7, bold=True)
 
 r1 = P2 + 14
-box(5, r1, 100, 12, "Local memory (one port)", kind="buffer", fs=6.5)
-box(112, r1, 80, 12, "5 → 1 priority arbiter", kind="control", fs=6.5)
+box(5, r1, 100, 12, "Local Memory (One Port)", kind="buffer", fs=6.5)
+box(112, r1, 80, 12, "5 → 1 Priority Arbiter", kind="control", fs=6.5)
 edge([(112, r1 + 6), (105, r1 + 6)])
 
 AX = [4 + 47 * b for b in range(4)]
@@ -86,19 +86,19 @@ edge([(AC[0], r2 - 6), (BC, r2 - 6)], arrow=False)
 for c in AC + [BC]:
     edge([(c, r2), (c, r2 - 6)], arrow=False)
 for b in range(4):
-    box(AX[b], r2, 45, 24, f"A buf {b}\nboth m, one k\ntag: desc_a, k", kind="buffer", fs=6.5)
-box(BX, r2, BW, 24, "B buf (shared)\n1 bank row\ntag: desc_b, k, n", kind="buffer", fs=6.5)
+    box(AX[b], r2, 45, 24, f"A Buf {b}\nBoth m, one k\nTag: desc_a, k", kind="buffer", fs=6.5)
+box(BX, r2, BW, 24, "B Buf (Shared)\n1 bank row\nTag: desc_b, k, n", kind="buffer", fs=6.5)
 
 r3 = r2 + 46
 for b in range(4):
     edge([(AC[b], r2 + 24), (AC[b], r3)])
-    box(AX[b], r3, 45, 20, f"Tensor block {b}\nD = f(2n+m)", kind="logic", fs=6.5)
+    box(AX[b], r3, 45, 20, f"Tensor Block {b}\nD = f(2n+m)", kind="logic", fs=6.5)
 yb = r3 - 5
 edge([(BC, r2 + 24), (BC, yb), (AC[0] + 8, yb)], arrow=False, dashed=True, color="#9c7a1b")
 for b in range(4):
     edge([(AC[b] + 8, yb), (AC[b] + 8, r3)], dashed=True, color="#9c7a1b")
-label(BC - 4, yb - 9, "B broadcast", fs=6.5, align="right", color="#7a5c00")
-box(BX, r3, BW, 20, "CTA gate\nowner per block", kind="control", fs=6.5)
+label(BC - 4, yb - 9, "B Broadcast", fs=6.5, align="right", color="#7a5c00")
+box(BX, r3, BW, 20, "CTA Gate\nOwner per block", kind="control", fs=6.5)
 
 r4 = r3 + 24
 label(5, r4, "ready[b] = A buf[b] ∧ B buf ∧ key[b] ∧ ¬conflict[b]", fs=6.5)
@@ -109,17 +109,17 @@ label(5, r4 + 24, "RS mode: A comes from f24–f27 and bypasses the A buffer", f
 # ---------------------------------------------------------------- panel 3
 P3 = P2 + 148
 box(2, P3, W - 4, H - P3 - 2, kind="panel", stroke_w=0.6)
-label(5, P3 + 3, "(c) One warp's micro-ops, SS mode, NRC = 8: k outer, n, m inner", fs=7, bold=True)
-label(5, P3 + 13, "one µop: a tcM × tcN output block over fedpK words of K", fs=6.5)
+label(5, P3 + 3, "(c) One Warp's Micro-Ops, SS Mode, NRC = 8: k Outer, n, m Inner", fs=7, bold=True)
+label(5, P3 + 13, "One µop: a tcM × tcN output block over fedpK words of K", fs=6.5)
 
 rows = [
     ("µop", [str(i) for i in range(16)]),
     ("k",   [str(i // 8) for i in range(16)]),
     ("n",   [str((i // 2) % 4) for i in range(16)]),
     ("m",   [str(i % 2) for i in range(16)]),
-    ("acc", [f"f{i % 8}" for i in range(16)]),
-    ("A buf", ["F" if i % 8 == 0 else "H" for i in range(16)]),
-    ("B buf", ["F" if i % 4 == 0 else "H" for i in range(16)]),
+    ("Acc", [f"f{i % 8}" for i in range(16)]),
+    ("A Buf", ["F" if i % 8 == 0 else "H" for i in range(16)]),
+    ("B Buf", ["F" if i % 4 == 0 else "H" for i in range(16)]),
 ]
 x0, cwid, chgt = 41, 12.9, 8.5
 t0 = P3 + 23
@@ -128,18 +128,18 @@ for r, (name, vals) in enumerate(rows):
     label(5, y + 1.5, name, fs=6.5)
     for j, v in enumerate(vals):
         kind = "plain"
-        if name in ("A buf", "B buf"):
+        if name in ("A Buf", "B Buf"):
             kind = "buffer" if v == "F" else "reg"
-        elif name == "acc":
+        elif name == "Acc":
             kind = "reg"
         box(x0 + cwid * j, y, cwid, chgt, v, kind=kind, fs=6.5)
 
 yb = t0 + chgt * 7 + 2
-label(5, yb + 1, "slot lock", fs=6.5)
+label(5, yb + 1, "Slot Lock", fs=6.5)
 box(x0, yb, cwid * 16, 8, "fu_lock at µop 0  ·  held by this warp  ·  fu_unlock at µop 15", kind="control", fs=6.5, stroke_w=0.5)
 yb2 = yb + 10
-label(5, yb2 + 1, "CTA owner", fs=6.5)
-box(x0, yb2, cwid * 16, 8, "claimed at µop 0  ·  released at µop 15", kind="control", fs=6.5, stroke_w=0.5)
+label(5, yb2 + 1, "CTA Owner", fs=6.5)
+box(x0, yb2, cwid * 16, 8, "Claimed at µop 0  ·  released at µop 15", kind="control", fs=6.5, stroke_w=0.5)
 label(5, yb2 + 11, "F: fetch from local memory, the µop stalls.  H: resident hit.", fs=6.5)
 label(5, yb2 + 19, "A refills at each new k and at µop 0 of every instruction.", fs=6.5)
 

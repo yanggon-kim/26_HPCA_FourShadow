@@ -51,7 +51,7 @@ ax.set_xlim(-0.2, len(K) - 0.8)
 ax.set_ylim(0.3, 6.3)
 ax.set_yticks(range(1, 7))
 ax.set_xlabel("K", fontsize=8.5, fontweight="bold", labelpad=1)
-ax.set_ylabel("Normalized cycles", fontsize=8.5, fontweight="bold", labelpad=2)
+ax.set_ylabel("Normalized Cycles", fontsize=8.5, fontweight="bold", labelpad=2)
 ax.tick_params(length=2, pad=1.5)
 ax.grid(alpha=0.3, lw=0.5)
 
