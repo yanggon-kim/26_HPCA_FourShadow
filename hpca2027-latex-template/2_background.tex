@@ -6,6 +6,10 @@
 % Vortex sources in 01_github/vortex-wgdxa2k (pinned) and the
 % master README (7300bc849). Never state Vortex vs NVIDIA speed; never say NVIDIA has no scoreboard; never extend the
 % Turing/Ampere reverse engineering to Blackwell (PRELIM_REPORT.md section 5).
+% Cut for the 9-page limit (2026-12-19, not printed; facts unchanged): II-A "A design is typically prototyped in SimX and then implemented in
+% the RTL" and the register-file / LSU examples of NT; II-B "Because every layer of Vortex is open", METASAT's VCU118 board, e-GPU's
+% "ultra-low-power devices", the closing pointer to Section IV; II-C the SASS-documentation clause (nvidia2026binutils), the closing
+% instruction-timing sentence of ISA and the "one design point" clause of Configurability.
 
 % P:bg-roadmap
 %Vortex is the GPU on which this paper builds its tensor cores. This section describes its organization (Section~\ref{sec:bg_hierarchy}), the research that builds on it (Section~\ref{sec:bg_platform}) and how it differs from NVIDIA GPUs (Section~\ref{sec:bg_nvidia}).
@@ -14,12 +18,12 @@
 \label{sec:bg_hierarchy}
 
 % P:bg-vortex-stack
-Vortex~\cite{vortex} is an open-source GPU built on the RISC-V instruction set architecture (ISA). It is released as a full stack: synthesizable SystemVerilog RTL with FPGA and ASIC synthesis flows, a cycle-level simulator, SimX, and an LLVM-based compiler, VOLT~\cite{10.1145/3771775.3786275}, with OpenCL, HIP and Vulkan front ends. A design is typically prototyped in SimX and then implemented in the RTL.
+Vortex~\cite{vortex} is an open-source GPU built on the RISC-V instruction set architecture (ISA). It is released as a full stack: synthesizable SystemVerilog RTL with FPGA and ASIC synthesis flows, a cycle-level simulator, SimX, and an LLVM-based compiler, VOLT~\cite{10.1145/3771775.3786275}, with OpenCL, HIP and Vulkan front ends.
 % Sources: master README.md lines 5-7 (full stack; SimX, RTL simulator, Xilinx/Altera FPGAs; prototype in simx before the RTL
 % implementation), 44-48 (OpenCL 1.2, Vulkan, HIP), 134 (VOLT); pinned hw/syn/{altera,xilinx,synopsys,yosys} [S].
 
 % P:bg-vortex-hierarchy
-A Vortex processor is organized as clusters of sockets, and a socket groups the cores that share the first-level instruction and data caches. Each core is a single-instruction, multiple-thread (SIMT) pipeline that runs $\mathit{NW}$ warps. A warp is a group of $\mathit{NT}$ threads that execute the same instruction on $\mathit{NT}$ lanes of the datapath, so the threads per warp ($\mathit{NT}$) set the width of every per-thread structure: the register file holds $\mathit{NT}$ entries per architectural register, and the load/store unit has $\mathit{NT}$ lanes. The core issues instructions from up to $\mathit{IW}$ warps in the same cycle, its issue width. The numbers of clusters, sockets and cores, $\mathit{NT}$, $\mathit{NW}$ and $\mathit{IW}$ are all build-time parameters.
+A Vortex processor is organized as clusters of sockets, and a socket groups the cores that share the first-level instruction and data caches. Each core is a single-instruction, multiple-thread (SIMT) pipeline that runs $\mathit{NW}$ warps. A warp is a group of $\mathit{NT}$ threads that execute the same instruction on $\mathit{NT}$ lanes of the datapath, so the threads per warp ($\mathit{NT}$) set the width of every per-thread structure. The core issues instructions from up to $\mathit{IW}$ warps in the same cycle, its issue width. The numbers of clusters, sockets and cores, $\mathit{NT}$, $\mathit{NW}$ and $\mathit{IW}$ are all build-time parameters.
 % Sources [S, pinned]: hw/rtl/VX_socket.sv:142-148, 194-196 (I- and D-cache clusters per socket); VX_cluster.sv:211-237 (L2 per
 % cluster); VX_config.toml:4-6 (clusters, cores, socket size), 47-55 (NW, NT, issue width, SIMD width = NT), 92 (LSU lanes = SIMD width).
 
@@ -27,16 +31,16 @@ A Vortex processor is organized as clusters of sockets, and a socket groups the 
 \label{sec:bg_platform}
 
 % P:bg-platform
-Because every layer of Vortex is open, prior work uses it in three ways.
+Prior work uses Vortex in three ways.
 
 % P:bg-platform-base
 \textbf{Base for new hardware.} Gouk et al.\ embed the RTL of their CXL controller~\cite{gouk2024breaking} in Vortex so that the GPU reaches DRAM and SSD endpoints over CXL~\cite{gouk2025cxlgpu}, and Sarda et al.~\cite{sarda2025decoupled} add a hardware loop controller and memory streaming lanes that remove the branch and address instructions of regular loops, cutting the dynamic instruction count by 10$\times$ on average.
 
 % P:bg-platform-rtl
-\textbf{RTL to synthesize.} Vortex scales to 32 cores on an Altera Stratix~10 FPGA~\cite{vortex}; the METASAT platform~\cite{bonet2025metasat} places it beside a NOEL-V multicore in a system-on-chip for space missions, prototyped on a Xilinx VCU118 FPGA board; and e-GPU~\cite{machetti2025egpu} builds its compute units on the Vortex core and implements them in a 16\,nm process for ultra-low-power devices.
+\textbf{RTL to synthesize.} Vortex scales to 32 cores on an Altera Stratix~10 FPGA~\cite{vortex}; the METASAT platform~\cite{bonet2025metasat} places it beside a NOEL-V multicore in a system-on-chip for space missions; and e-GPU~\cite{machetti2025egpu} builds its compute units on the Vortex core and implements them in a 16\,nm process.
 
 % P:bg-platform-dse
-\textbf{Design-space exploration.} Pu et al.~\cite{pu2025warplevel} implement warp-level features in Vortex both in hardware and in software and compare the two, Han et al.~\cite{han2021cuda} compile CUDA programs for Vortex through SPIR-V and OpenCL, and VortexSynth~\cite{pu2026vortexsynth} reconstructs GPU benchmarks as Vortex kernels that run on SimX. Tensor cores built on Vortex are compared in Section~\ref{sec:related}.
+\textbf{Design-space exploration.} Pu et al.~\cite{pu2025warplevel} implement warp-level features in Vortex both in hardware and in software and compare the two, Han et al.~\cite{han2021cuda} compile CUDA programs for Vortex through SPIR-V and OpenCL, and VortexSynth~\cite{pu2026vortexsynth} reconstructs GPU benchmarks as Vortex kernels that run on SimX.
 % Sources: Gouk et al. HotStorage'24 abstract (CXL root ports, controller integrated at the RTL level); Vortex embedding read in the
 % CXL-GPU article (arXiv 2506.15601v1, "Integration with the GPU was achieved using Vortex ... where our controller's RTL design was
 % embedded"; published in IEEE Micro 45(6)). Sarda et al. arXiv 2512.00032 abstract ("a hardware CF manager to accelerate branching and
@@ -58,7 +62,7 @@ Vortex adopts the SIMT programming model of NVIDIA GPUs, with warps, thread bloc
 % warpgroup MMA"; MICRO'21 section 3.1 maps PTX warps and CTAs onto Vortex) [S].
 
 % P:bg-nv-isa
-\textbf{ISA.} Vortex executes standard RISC-V, RV32IMAF in this paper, and encodes its GPU instructions, such as thread control, tensor-core and asynchronous-copy instructions, in the custom opcode space of RISC-V. NVIDIA compiles CUDA to PTX, a virtual ISA~\cite{nvidia2026ptxisa}, which is translated to the machine ISA, SASS; NVIDIA documents SASS only as per-generation lists of opcodes~\cite{nvidia2026binutils}. A SASS instruction occupies 16 bytes and carries compiler-set stall, yield, dependence-barrier and reuse fields~\cite{10.1145/3725843.3756041}, whereas a Vortex instruction occupies 4 bytes and carries no scheduling field; a per-warp hardware scoreboard resolves hazards instead. NVIDIA's compiler thus encodes part of the instruction timing into the binary, while the timing of Vortex lives entirely in its open RTL and SimX.
+\textbf{ISA.} Vortex executes standard RISC-V, RV32IMAF in this paper, and encodes its GPU instructions in the custom opcode space of RISC-V. NVIDIA compiles CUDA to PTX, a virtual ISA~\cite{nvidia2026ptxisa}, which is translated to the machine ISA, SASS. A SASS instruction occupies 16 bytes and carries compiler-set stall, yield, dependence-barrier and reuse fields~\cite{10.1145/3725843.3756041}, whereas a Vortex instruction occupies 4 bytes and carries no scheduling field; a per-warp hardware scoreboard resolves hazards instead.
 % Sources: PRELIM_REPORT.md 3.1 [M: every SASS instruction 16 B on sm_120 and sm_90; every Vortex instruction 4 B, RVC off],
 % 3.2 [R: control fields from Huerta et al. on Turing/Ampere; validated by part1 on sm_120 and sm_90 (reuse bits 154,736/154,736,
 % stall 4 = 4.06-cycle FFMA latency)]; RISCV_VS_NVIDIA_VORTEX_SIDE.md 1 (-march=rv32imaf, 4 B), 3.1 (custom-0/custom-1), 3.4
@@ -73,7 +77,7 @@ Vortex adopts the SIMT programming model of NVIDIA GPUs, with warps, thread bloc
 % (RISCV_VS_NVIDIA_VORTEX_SIDE.md 1, pinned d6426cca1, LLVM -O3). Motivation (mot-register-budget) owns the measured spills and reads; the tuned 4x4 kernel there spills 0.01 % (TILESWEEP_NS_TABLES.md T3), hence "spills beyond it".
 
 % P:bg-nv-config
-\textbf{Configurability.} The threads per warp, warps per core and issue width of Vortex are build-time parameters, and this paper builds cores with 4 to 32 threads per warp and issue widths of 1 to 8 (Table~\ref{tab:config}). An NVIDIA warp has 32 threads on every compute capability~\cite{nvidia2026cudaguide}, and each NVIDIA chip fixes the organization of its SM, so every NVIDIA GPU is one design point, whereas Vortex exposes the warp shape itself as a parameter to study.
+\textbf{Configurability.} The threads per warp, warps per core and issue width of Vortex are build-time parameters, and this paper builds cores with 4 to 32 threads per warp and issue widths of 1 to 8 (Table~\ref{tab:config}). An NVIDIA warp has 32 threads on every compute capability~\cite{nvidia2026cudaguide}, and each NVIDIA chip fixes the organization of its SM.
 % Sources: VX_config.toml:47-55 [S]; CUDA Programming Guide 13.5 Table 33 (warp size 32 for every compute capability) [S].
 
 % P:bg-nv-bridge

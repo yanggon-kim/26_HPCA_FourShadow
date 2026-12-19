@@ -60,12 +60,12 @@ own terms (open, configurable), never as a comparison with NVIDIA (the "independ
   - Numbers: 10.18× ← eval-fpga-e2e
   - Cites: —
   - Links: → eval-nt-speedup, eval-nt-area, eval-iw-area, eval-sparse-sym, eval-nrc, eval-fpga-e2e
-- **[intro-contrib]** (contribution list; 2026-12-18 tool-paper reframing, item wording fixed by the user: ISPASS judges tool papers "primarily on their potential to enable and amplify future research"; item 3 rewritten by the user's brief 2026-12-19, at most the old item's 60 words)
-  - Message: Three contributions: (1) a characterization of GEMM on the SIMT-only Vortex core that traces its inefficiency to thread-level compute within the 32 registers of a RISC-V thread; (2) FourShadow itself, WMMA, WGMMA and 2:4 sparsity on both in synthesizable RTL and SimX with threads per warp, issue width and data format as build parameters, reusing only Ten-Four's dot-product units, the only Vortex tensor core with WGMMA or 2:4 sparsity, or in the core in both RTL and a cycle-level simulator (Table I: Virgo RTL only at cluster level, CoopWarp SimX only, Ten-Four a datapath unit); (3) a pointer to the characterization (2026-12-19, user option B: intro-findings already states the findings): FourShadow characterized with RTL area and SimX cycles across threads per warp, issue width, sparsity and accumulator registers, and evaluated on six inference workloads (Section VII); no numbers.
-  - Floats: Table tab:related_work_comparison (pointer, item 2); unnumbered footnote (2026-12-19, user text: equal contribution of the first three authors + artifact release promise), \footnotetext issued in main.tex right after \maketitle (before the abstract) so it sits at the foot of page 1, left column (not a float; no longer anchored in this paragraph)
-  - Numbers: — (item 3 has no numbers since 2026-12-19; 2.04× stays in intro-findings, abstract, concl)
-  - Cites: rout2026tenfouropensourcefuseddot (item 2, FEDP reuse)
-  - Links: → sec:motivation (mot-work-per-instr, mot-register-budget, mot-common-cause); → sec:design, rel-prior / Table I; → sec:eval (eval-nt-speedup, eval-nt-area, eval-iw-speedup, eval-iw-area, eval-sparse-sym, eval-nrc, eval-e2e)
+- **[intro-contrib]** (contribution list; 2026-12-19: replaced by the advisor's three items, text verbatim, bold run-in head = text before the first period; Section pointers appended where they cost no line, as the old items had pointers)
+  - Message: Three contributions: (1) Characterization of SIMT and tensor-core scaling: the SIMT-only RISC-V GPU's GEMM limits, and tensor-core scaling with warp size, issue width and accumulator capacity; 16 threads per warp give the highest WMMA speedup over SIMT while 32 threads double the tensor-core area, and wider issue gains less as the warp widens (Sections III and VII-A); (2) Architectural analysis of structured sparsity: a register-packing constraint decides whether 2:4 sparsity reduces tensor-core micro-ops; asymmetric configurations halve them for 1.26×–1.86×, symmetric ones keep the dense micro-op count for limited or negative gains (Section VII-A3); (3) A configurable tensor-core research platform: FourShadow, synthesizable and in Vortex, with WMMA, WGMMA and structured sparsity; its configurable RTL and cycle-level simulator explore parameters, hardware cost and application performance together; SimX matches the RTL across 36 cases with a 2.6 % mean absolute cycle error (Section VII-D).
+  - Floats: unnumbered footnote (2026-12-19, user text: equal contribution of the first three authors + artifact release promise), \footnotetext issued in main.tex right after \maketitle (before the abstract) so it sits at the foot of page 1, left column (not a float; no longer anchored in this paragraph); Table tab:related_work_comparison no longer pointed to from here (intro-prior keeps its pointer)
+  - Numbers: 16 / 32 threads, "doubles the tensor-core area" ← eval-nt-speedup, eval-nt-area (50,566 → 100,770 µm², 1.99×); wider issue diminishing with warp size ← eval-iw-speedup (IW 8 / IW 4: NT 4 1.75–1.80, NT 8 1.26–1.70, NT 16 1.01–1.26, NT 32 0.73–1.00); 1.26×–1.86× asymmetric, symmetric 0.83–1.01× ← eval-sparse-sym (SPARSE_PARITY.md §7.5); micro-op halving / equal count ← design-sp-asym, design-sp-sym; 36 cases, 2.6 % ← eval-rtl-validation (RTLVAL.md §1)
+  - Cites: — (rout2026tenfouropensourcefuseddot no longer cited here; the FEDP paragraph of Section V and intro-prior cite it)
+  - Links: → sec:motivation (mot-work-per-instr, mot-register-budget, mot-common-cause); → eval-nt-speedup, eval-nt-area, eval-iw-speedup, eval-nrc (item 1); → design-sp-asym, design-sp-sym, eval-sparse-sym (item 2); → sec:design, eval-nt-area, eval-iw-area, eval-ext-area, eval-e2e, eval-rtl-validation (item 3)
 
 ## II. Background  (hpca2027-latex-template/2_background.tex)
 Sources (read-only): main's `00_doc/ispass_direction/riscv_vs_nvidia/PRELIM_REPORT.md` [PR] (§3.1 ISA, §3.2 scheduling, §3.3 T1,
@@ -83,21 +83,21 @@ Turing/Ampere reverse engineering extended to Blackwell.
   - Cites: —
   - Links: → bg-vortex-stack, bg-platform, bg-nv-frame
 - **[bg-vortex-stack]** (II-A "The Vortex GPU", `sec:bg_hierarchy`)
-  - Message: Vortex is an open-source RISC-V GPU released as a full stack of synthesizable RTL, a cycle-level simulator and an LLVM-based compiler, so a design can be prototyped in SimX and then implemented in the RTL.
+  - Message: Vortex is an open-source RISC-V GPU released as a full stack of synthesizable RTL, a cycle-level simulator and an LLVM-based compiler, with OpenCL, HIP and Vulkan front ends (the 'prototyped in SimX, then RTL' sentence cut for the 9-page limit, 2026-12-19).
   - Floats: —
   - Numbers: —
   - Sources: master `README.md:5-7` (full stack, SimX, RTL simulator, FPGAs; prototype in SimX then RTL), `:44-48` (OpenCL 1.2, Vulkan, HIP), `:134` (VOLT); pinned `hw/syn/{altera,xilinx,synopsys,yosys}` [S]
   - Cites: vortex, 10.1145/3771775.3786275 (VOLT)
   - Links: ← bg-roadmap
 - **[bg-vortex-hierarchy]**
-  - Message: A Vortex processor nests cores in sockets and clusters, each core runs NW warps of NT threads and issues from IW warps per cycle, NT sets the width of every per-thread structure, and all of these are build-time parameters.
+  - Message: A Vortex processor nests cores in sockets and clusters, each core runs NW warps of NT threads and issues from IW warps per cycle, NT sets the width of every per-thread structure (the register-file / LSU examples cut for the 9-page limit, 2026-12-19), and all of these are build-time parameters.
   - Floats: —
   - Numbers: — (symbols NT, NW, IW defined here)
   - Sources: pinned `hw/rtl/VX_socket.sv:142-148,194-196` (I- and D-cache clusters per socket), `VX_cluster.sv:211-237` (L2 per cluster), `VX_config.toml:4-6,47-55,92` [S]
   - Cites: —
   - Links: → sec:bg_issue (issue slots), bg-nv-config
 - **[bg-platform]** (II-B "Vortex as a Research Platform", `sec:bg_platform`; opener, no head; split into three run-in paragraphs 2026-12-12, co-worker comment #4, same content, the frame's list now carried by the heads)
-  - Message: Because every layer of Vortex is open, prior work uses it in three ways.
+  - Message: Prior work uses Vortex in three ways (the 'Because every layer of Vortex is open' clause cut for the 9-page limit, 2026-12-19).
   - Floats: —
   - Numbers: —
   - Cites: —
@@ -109,18 +109,18 @@ Turing/Ampere reverse engineering extended to Blackwell.
   - Cites: gouk2024breaking, gouk2025cxlgpu, sarda2025decoupled
   - Links: —
 - **[bg-platform-rtl]** "RTL to synthesize."
-  - Message: Vortex's RTL is synthesized on its own (32 cores on a Stratix 10), beside a NOEL-V multicore in METASAT on a VCU118, and in e-GPU's 16 nm compute units.
+  - Message: Vortex's RTL is synthesized on its own (32 cores on a Stratix 10), beside a NOEL-V multicore in METASAT, and in e-GPU's 16 nm compute units (VCU118 board and 'ultra-low-power devices' cut for the 9-page limit, 2026-12-19).
   - Floats: —
   - Numbers: 32 cores on Stratix 10 ← vortex (MICRO'21 abstract); 16 nm ← e-GPU arXiv 2505.08421 abstract
   - Cites: vortex, bonet2025metasat, machetti2025egpu
   - Links: —
 - **[bg-platform-dse]** "Design-space exploration."
-  - Message: Vortex serves design-space exploration (Pu et al. hardware vs software warp-level features, Han et al. CUDA through SPIR-V and OpenCL, VortexSynth benchmarks on SimX); tensor-core work on Vortex is left to Section IV (closing pointer, last sentence).
+  - Message: Vortex serves design-space exploration (Pu et al. hardware vs software warp-level features, Han et al. CUDA through SPIR-V and OpenCL, VortexSynth benchmarks on SimX) (the closing pointer to Section IV cut for the 9-page limit, 2026-12-19; Related Work follows).
   - Floats: —
   - Numbers: —
   - Sources (all three run-in paragraphs): Gouk et al.: HotStorage'24 abstract (CXL root ports, controller at RTL level) + CXL-GPU (arXiv 2506.15601v1 = IEEE Micro 45(6)) "our controller's RTL design was embedded" in Vortex; Sarda et al. arXiv 2512.00032 abstract, §VI-1 (extensions in the cycle-accurate model and the RTL), §VI-4 (Vortex RTL ported to ASIC); METASAT arXiv 2502.21027 abstract + §II (VCU118, one compute unit, 4 warps, 4 threads), OSSMPIC 2025 workshop; e-GPU arXiv 2505.08421 abstract + §III-A ("The compute unit is based on the Vortex core"); Pu et al. arXiv 2505.03102 abstract; Han et al. arXiv 2109.00673 §1 (CUDA → NVVM → SPIR-V → POCL → RISC-V GPU), Table 2 (Vortex v0.2.2); VortexSynth arXiv 2610.12661 abstract + §3 (Vortex candidates run on SimX). Skybox (ASPLOS'23) still omitted: no readable primary source states its Vortex basis (par.nsf.gov 10518427 is the Vortex MICRO'21 paper; web.archive.org unreachable)
   - Cites: pu2025warplevel, han2021cuda, pu2026vortexsynth
-  - Links: → sec:related (tensor-core work on Vortex: Virgo, CoopWarp, Ten-Four, RoadBlock moved there)
+  - Links: — (tensor-core work on Vortex: Virgo, CoopWarp, Ten-Four, RoadBlock live in sec:related)
 - **[bg-nv-frame]** (II-C "Vortex and NVIDIA GPUs", `sec:bg_nvidia`; opener, no head)
   - Message: Vortex adopts the SIMT programming model of NVIDIA GPUs but not the machine beneath it, which differs in ISA, registers per thread and configurability.
   - Floats: —
@@ -129,10 +129,10 @@ Turing/Ampere reverse engineering extended to Blackwell.
   - Cites: —
   - Links: → bg-nv-isa, bg-nv-registers, bg-nv-config
 - **[bg-nv-isa]** "ISA."
-  - Message: Vortex runs standard RISC-V with its GPU instructions in the custom opcode space and resolves hazards with a hardware scoreboard, whereas NVIDIA's documented ISA is the virtual PTX and its machine instructions carry compiler-set scheduling fields, so NVIDIA's timing is partly in the binary and Vortex's in open RTL and SimX.
+  - Message: Vortex runs standard RISC-V with its GPU instructions in the custom opcode space and resolves hazards with a hardware scoreboard, whereas NVIDIA's documented ISA is the virtual PTX and its machine instructions carry compiler-set scheduling fields (the SASS-documentation clause and the closing timing sentence cut for the 9-page limit, 2026-12-19).
   - Floats: —
   - Numbers: 16 B per SASS instruction [M, sm_120 and sm_90, PR §3.1]; 4 B per Vortex instruction [M, P4 §1, RVC off]; control fields [R Huerta, Turing/Ampere; validated on sm_120/sm_90, PR §3.2]
-  - Cites: nvidia2026ptxisa (Section 1.1), nvidia2026binutils (Section 4), 10.1145/3725843.3756041 (Huerta)
+  - Cites: nvidia2026ptxisa (Section 1.1), 10.1145/3725843.3756041 (Huerta) (nvidia2026binutils no longer cited since 2026-12-19)
   - Links: —
 - **[bg-nv-registers]** "Registers per thread."
   - Message: A RISC-V thread has a fixed 32 + 32 registers that Vortex builds for every warp, against up to 255 allocated from a shared per-SM file on NVIDIA, and on the same GEMM source this budget alone sets where register tiling stops.
@@ -141,7 +141,7 @@ Turing/Ampere reverse engineering extended to Blackwell.
   - Cites: nvidia2026cudaguide
   - Links: → mot-setting (thread tile defined there; Background uses it with a forward pointer); mot-register-budget owns the spills, the loaded words and the register reads of the measured kernels (no datum repeated)
 - **[bg-nv-config]** "Configurability."
-  - Message: The warp shape and issue width of Vortex are build-time parameters, whereas every NVIDIA warp has 32 threads and each chip fixes its SM organization.
+  - Message: The warp shape and issue width of Vortex are build-time parameters, whereas every NVIDIA warp has 32 threads and each chip fixes its SM organization (the 'one design point / warp shape as a parameter' clause cut for the 9-page limit, 2026-12-19).
   - Floats: Table tab:config (pointer; NT 4–32, IW 1–8)
   - Numbers: warp size 32 ← nvidia2026cudaguide Table 33
   - Cites: nvidia2026cudaguide
@@ -527,7 +527,7 @@ subsection, meth-asic, the design text.
   - Floats: Table tab:rtlval (first cite; source before the paragraph, `[t]`; dense / sparse WMMA and async WGMMA × NT 4–32 × IW 1/2/4, NW = 4 IW, BF16)
   - Numbers: 2.6 / 9.2 % / 36 cells / 70 ratios within 10 % ← Part 4 results/RTLVAL.md §1, §6b and RTLVAL_TABLES.md "Paper table view"; 15 % ← STONNE arXiv 2006.07137 p. 6; 5 % ← SCALE-Sim v3 arXiv 2504.15377v2 p. 10; 7–15 % ← Endo SAMOS'14 p. 6 (7.4 %), LLMCompass ISCA'24 p. 1084 (10.9 %), COCOSSim ISPASS'25 p. 179 (13 %), Accel-Sim ISCA'20 p. 479 (15 %)
   - Cites: stonne, scalesim3, endo2014gem5, llmcompass, cocossim, accel-sim
-  - Links: ← rel-prior / Table I (FourShadow has RTL and a cycle-level simulator); ← intro-contrib item 2
+  - Links: ← rel-prior / Table I (FourShadow has RTL and a cycle-level simulator); ← intro-contrib item 3
   - Cut for the 9-page limit (2026-12-19, not printed): the setup sentence (kernel sizes, BF16, NW = 4 IW; in the table's `% Source`), the ratio kinds, and the largest-error sentence (dense NT 32 IW 2: 23 % longer SimX memory latency at an equal request count).
 
 (FPGA Design Flow subsection, eval-fpga-setup and eval-fpga-e2e: commented out in the tex by the co-authors on 2026-12-18; their former entries are in git history.)
