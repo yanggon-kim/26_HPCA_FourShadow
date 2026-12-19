@@ -15,7 +15,7 @@ WGMMA)", the Introduction defines both again in intro-gemm; every later use says
 No edit may raise a paragraph's word count (offset in the same paragraph).
 
 - **[abstract]** (one paragraph; 2026-12-17 default-hw: 16-thread finding scoped to WMMA, 182 → 158 texcount words)
-  - Message: GEMM is the core of deep learning and GPUs run it on tensor cores; the open Vortex GPGPU can be changed and measured at every layer, but its SIMT core does one MAC per lane per instruction (21 % of the tuned GEMM kernel's instructions perform no MAC); prior Vortex tensor cores neither start from this bottleneck nor are complete; FourShadow implements WMMA, WGMMA and 2:4 sparsity on both in RTL and SimX with threads per warp, issue width and accumulators as build parameters; its sweeps find 16 threads best for WMMA, issue width four the practical optimum, 2:4 sparsity speeding up the asymmetric configurations, more accumulators cutting long-reduction cycles; WGMMA speeds up Llama-3.2-1B prefill on an FPGA.
+  - Message: GEMM is the core of deep learning and GPUs run it on tensor cores; the open Vortex GPGPU can be changed and measured at every layer, but its SIMT core does one MAC per lane per instruction (21 % of the tuned GEMM kernel's instructions perform no MAC); prior Vortex tensor cores neither start from this bottleneck nor are complete; FourShadow implements WMMA, WGMMA and 2:4 sparsity on both in RTL and SimX with threads per warp, issue width and accumulators as build parameters; its sweeps find that more tensor-core area stops buying speed beyond 16 threads per warp and, at 32 threads, beyond an issue width of four (2026-12-19, user-approved optimality wording; "practical optimum" retired), 2:4 sparsity speeding up the asymmetric configurations, more accumulators cutting long-reduction cycles; WGMMA speeds up Llama-3.2-1B prefill on an FPGA.
   - Floats: —
   - Numbers: 21 % ← sec:motivation (mot-work-per-instr), Introduction intro-vortex; 10.18× ← eval-fpga-e2e, Fig. fig:e2e_fpga, Introduction intro-findings
   - Cites: —
@@ -55,7 +55,7 @@ own terms (open, configurable), never as a comparison with NVIDIA (the "independ
   - Cites: vortex
   - Links: → sec:design, sec:methodology
 - **[intro-findings]**
-  - Message: The widest tensor core is not the best one: 16 threads per warp give the highest WMMA speedup while 32 double the area for less; issue width four is the practical optimum (eight doubles the tensor core for a smaller gain; the front-end cause was refuted and removed 2026-12-17); 2:4 sparsity speeds up the asymmetric configurations; more accumulator registers cut long-K cycles; on an FPGA WGMMA speeds up Llama-3.2-1B prefill 10.18×.
+  - Message: The widest tensor core is not the best one: 16 threads per warp give the highest WMMA speedup while 32 double the area for less; at 32 threads an issue width of eight doubles the tensor-core area of four for no more speed, while narrower warps still gain from eight (2026-12-19; "practical optimum" retired); 2:4 sparsity speeds up the asymmetric configurations; more accumulator registers cut long-K cycles; on an FPGA WGMMA speeds up Llama-3.2-1B prefill 10.18×.
   - Floats: —
   - Numbers: 10.18× ← eval-fpga-e2e
   - Cites: —
@@ -459,7 +459,7 @@ subsection, meth-asic, the design text.
   - Cites: —
   - Links: ← eval-nt-speedup
 - **[eval-nt-area]** (area clauses untouched; only the speedup trend updated)
-  - Message: Thirty-two threads spend twice the TCU area of 16 for less speedup: the TCU grows at every step, the speedup follows only the per-unit dot-product growth.
+  - Message: Thirty-two threads spend twice the TCU area of 16 for less speedup, so no wider warp beats 16 threads (Fig. asic_area(a)): the TCU grows at every step, the speedup follows only the per-unit dot-product growth. Never "best performance per area".
   - Floats: Fig. fig:asic_area(a) (first cite; do-not-touch; still plots the earlier speedups, `% TODO(fig8)`)
   - Numbers: TCU ×1.95 / ×3.43 / ×2.00, 91.7 kµm² ← fig/src/asic_runs.csv; BF16 speedup −8–17 %, ×1.65–1.96, −15–30 % ← EVAL_DEFAULT_DATA.md items 6.8–6.10
   - Cites: —
@@ -473,7 +473,7 @@ subsection, meth-asic, the design text.
   - Links: → eval-iw-area; ← intro-findings, intro-contrib
 - (eval-iw-issue deleted 2026-12-17: front-end cause refuted, scheduler busy 10–26 %, item 6.18; it described an older kernel)
 - **[eval-iw-area]** (area clauses untouched)
-  - Message: The TCU doubles with each doubling of the issue width while IW 8 adds only 1.42–1.48× over IW 4 at 16 threads, so an issue width of four is the practical optimum.
+  - Message: Each issue slot adds a tensor block (estimated TCU 100.8 → 201.5 / 403.1 / 806.2 kµm² at NT 32); at 32 threads IW 8 doubles the estimated TCU of IW 4 for 0.73–1.00× of its speed, so for K ≥ 512 four is the widest issue width whose added area still buys speed; warps of 4 and 8 threads still gain 1.26–1.80× from eight (Fig. iw_sweep(b)). (2026-12-19; "practical optimum" retired; "estimated" kept by user decision.)
   - Floats: Fig. fig:asic_area(b) (do-not-touch; still plots the earlier speedups, `% TODO(fig8)`)
   - Numbers: 58.6 / 115.6 / 230.6 kµm², estimated 455–462 at IW 8 ← fig/src/asic_area_speedup.py (b); 1.42–1.48× ← eval_default.json fig6b NT 16
   - Cites: —
@@ -515,15 +515,15 @@ subsection, meth-asic, the design text.
 
 ### C. End-to-End Evaluation (`sec:eval_e2e`; co-author subsection, entry synced from the tex 2026-12-19)
 - **[eval-e2e]**
-  - Message: On one FourShadow core, seven inference workloads run 1.01× (sparse WMMA), 2.04× (WGMMA) and 2.71× (sparse WGMMA) faster than WMMA in geometric mean; sparse WMMA gains little because it reloads the sparsity mask every step.
+  - Message: On one FourShadow core, six inference workloads (CNN, NeRF, MoE, Llama-3.2-1B prefill and decode, GCN; FlashAttention removed 2026-12-19, user option C) run 1.01× (sparse WMMA), 2.04× (WGMMA) and 2.71× (sparse WGMMA) faster than WMMA in geometric mean; sparse WMMA gains little because it reloads the sparsity mask every step.
   - Floats: Fig. fig:akili_e2e (first cite)
-  - Numbers: 1.01 / 2.04 / 2.71× ← fig/src/akili_e2e_speedup.py (co-authors' run logs)
+  - Numbers: 1.01 / 2.04 / 2.71× (1.013 / 2.037 / 2.706, asserted) ← fig/src/akili_e2e_speedup.py (co-authors' run logs; six workloads)
   - Cites: —
   - Links: ← abstract, intro-findings, concl (geomeans)
 
 ### D. Simulator Validation (`sec:eval_validation`, new 2026-12-19)
 - **[eval-rtl-validation]**
-  - Message: With no change to either model, SimX matches Verilator simulation of the RTL at the same commit within 2.6 % on average and 9.2 % at most, with identical instruction counts in all 36 cells and all 70 grid ratios within 10 %, within the range of published simulators (15 % / ≤ 5 % against RTL, 7–15 % against silicon).
+  - Message: SimX, FourShadow's cycle-level simulator, matches a Verilator simulation of the RTL within 2.6 % on average and 9.2 % at most, with identical instruction counts in all 36 cells and all 70 grid ratios within 10 %, within the range of published simulators (15 % / ≤ 5 % against RTL, 7–15 % against silicon).
   - Floats: Table tab:rtlval (first cite; source before the paragraph, `[t]`; dense / sparse WMMA and async WGMMA × NT 4–32 × IW 1/2/4, NW = 4 IW, BF16)
   - Numbers: 2.6 / 9.2 % / 36 cells / 70 ratios within 10 % ← Part 4 results/RTLVAL.md §1, §6b and RTLVAL_TABLES.md "Paper table view"; 15 % ← STONNE arXiv 2006.07137 p. 6; 5 % ← SCALE-Sim v3 arXiv 2504.15377v2 p. 10; 7–15 % ← Endo SAMOS'14 p. 6 (7.4 %), LLMCompass ISCA'24 p. 1084 (10.9 %), COCOSSim ISPASS'25 p. 179 (13 %), Accel-Sim ISCA'20 p. 479 (15 %)
   - Cites: stonne, scalesim3, endo2014gem5, llmcompass, cocossim, accel-sim
@@ -559,12 +559,12 @@ paragraph + Fig. 1); the user's 2026-12-18 float pages (Fig. 2 → p. 4, Figs. 3
 | Fig. 9 | fig:asic_area | 4_eval.tex, after eval-sparse-sym | eval-nt-area | p. 8 R top (build 2026-12-19) |
 | (Fig. 1) | fig:roofline | moved to 2_3_motivation.tex (Section III map) | mot-setting | p. 3 L |
 | Fig. 10 | fig:nrc_h100 | 4_eval.tex, after the VII-B2 heading | eval-nrc | p. 9 L top (build 2026-12-19; regenerated 1.85 → 1.2 in tall, fonts ≥ 8 pt) |
-| Fig. 11 | fig:akili_e2e | 4_eval.tex, after eval-e2e (moved 2026-12-19: after the VII-C heading it was met in p. 9 L and stacked under Fig. 10) | eval-e2e | p. 9 R top (build 2026-12-19) |
+| Fig. 11 (six workloads since 2026-12-19, same size) | fig:akili_e2e | 4_eval.tex, after eval-e2e (moved 2026-12-19: after the VII-C heading it was met in p. 9 L and stacked under Fig. 10) | eval-e2e | p. 9 R top (build 2026-12-19) |
 | Table III | tab:rtlval | 4_eval.tex, after the VII-D heading (`[t]`) | eval-rtl-validation | p. 9 R under Fig. 11 (build 2026-12-19 after the five edits; References p. 9 R y≈607) |
 
 ## VIII. Conclusion  (hpca2027-latex-template/5_conclusion.tex)
 - **[concl]** (one paragraph)
-  - Message: FourShadow gives Vortex a complete, reconfigurable tensor core; its key is that threads per warp, issue width and accumulators are build parameters changed alone in RTL and simulation; the paper traces Vortex's GEMM inefficiency to one MAC per lane per instruction, adds WMMA and WGMMA with 2:4 sparsity, and finds the widest tensor core is not the best; WGMMA speeds up Llama-3.2-1B prefill 10.18× on an FPGA; because FourShadow is open, other tensor-core features can be measured the same way.
+  - Message: FourShadow gives Vortex a complete, reconfigurable tensor core; its key is that threads per warp, issue width and accumulators are build parameters changed alone in RTL and simulation; the paper traces Vortex's GEMM inefficiency to one MAC per lane per instruction, adds WMMA and WGMMA with 2:4 sparsity, and finds the widest tensor core is not the best (16 threads give the highest WMMA speedup; at 32 threads IW 8 doubles the area of IW 4 for no more speed, 2026-12-19); WGMMA speeds up Llama-3.2-1B prefill 10.18× on an FPGA; because FourShadow is open, other tensor-core features can be measured the same way.
   - Floats: —
   - Numbers: 10.18× ← eval-fpga-e2e
   - Cites: —
