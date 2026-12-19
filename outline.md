@@ -362,22 +362,16 @@ roadmap now ends at sec:design_sparse; 2026-12-17 (user): Overview first (V-A), 
   - Numbers: eight tensor operations per B refill at IW 4; one B tile per warpgroup, 1.00 at IW 4; IW+1 buffers
   - Cites: —
   - Links: → sec:eval_wgmma (tile-stride sentence moved here from the removed V-G)
-- **[design-wg-consistency]** "Consistency without a barrier."
-  - Message: Three checks (issue-slot lock, single-CTA gate, B-key match) keep the shared state consistent without cycle-level synchronization.
-  - Floats: fig:wgmma_operation(b), fig:figure_integration
+- **[design-wg-sync]** "Synchronous WGMMA." (co-author text, 88fb8e9; entry synced from the tex 2026-12-19; replaces design-wg-consistency, design-wg-fedp2k, design-wg-fedp2k-modes)
+  - Message: Each warp's sequencer expands its own WGMMA; a synchronous WGMMA locks the issue slot from its first to its last micro-op, a lockstep gate lets one CTA own the shared B buffer, and copy and compute alternate.
+  - Floats: fig:figure_integration (Lockstep block), fig:wgmma_operation(b) top
   - Numbers: —
   - Cites: —
   - Links: —
-- **[design-wg-fedp2k]** "2K-wide FEDP."
-  - Message: The 2K-wide FEDP doubles the dot-product length, so one micro-op consumes both K blocks and the dense K steps go from two to one.
-  - Floats: —
+- **[design-wg-async]** "Asynchronous WGMMA." (co-author text, 88fb8e9; synced 2026-12-19)
+  - Message: Asynchronous WGMMA follows Hopper's fence / mma_async / commit_group / wait_group sequence; WG_ARRIVE and a ping-pong turn gate grant a warpgroup the tensor core, only the closing WGMMA locks the issue slot, and gang fire lets one B fetch serve all tensor blocks.
+  - Floats: fig:wgmma_operation(b)
   - Numbers: —
-  - Cites: —
-  - Links: → eval-fedp2k
-- **[design-wg-fedp2k-modes]** (no head)
-  - Message: SS mode takes both halves from the tile buffers, dense RS adds one setup micro-op, WMMA and sparse WGMMA run unchanged, and the design stops at 2K.
-  - Floats: —
-  - Numbers: f(24+2m), f(25+2m)
   - Cites: —
   - Links: —
 - **[design-wg-alternatives]** "Explored alternatives."
@@ -530,19 +524,24 @@ subsection, meth-asic, the design text.
   - Links: ← meth-asic
 - (eval-fedp2k entry removed 2026-12-17: FEDP2K is not designed in the paper; its subsection had already left the tex)
 
-### C. FPGA Design Flow (`sec:eval_fpga`, do-not-touch)
-- **[eval-fpga-setup]**
-  - Message: FourShadow runs on an Alveo U55C at 200 MHz with one 16×8 core and four Ten-Four blocks, and the TCU takes 40.6 % of the core's LUTs.
-  - Floats: Tables tab:fpga-config, tab:tcu-parts (first cite; tab:tcu-parts commented out, undefined ref, owner's)
-  - Numbers: 40.6 / 23.1 / 22.7 / 5.4 / 3.2 / 2.5 / 1.4 / 0.9 %
-  - Cites: rout2026tenfouropensourcefuseddot
-  - Links: —
-- **[eval-fpga-e2e]**
-  - Message: WGMMA speeds up GEMM-dominated workloads end to end by up to about ten times over the dense WMMA baseline, sparsity adds 1.03–1.30×, and the gains exceed the single-tile ones because WGMMA hides the FPGA's memory latency.
-  - Floats: Fig. fig:e2e_fpga (first cite)
-  - Numbers: 10.28 / 10.18 / 7.76 / 4.24 / 3.13 / 1.71 / 1.05×; ≤ 1.12×, 1.51×; 1.03–1.30×, 12.74 / 12.39 / 4.72×; 1.75× vs 1.01×; ≤ 9 %
+### C. End-to-End Evaluation (`sec:eval_e2e`; co-author subsection, entry synced from the tex 2026-12-19)
+- **[eval-e2e]**
+  - Message: On one FourShadow core, seven inference workloads run 1.01× (sparse WMMA), 2.04× (WGMMA) and 2.71× (sparse WGMMA) faster than WMMA in geometric mean; sparse WMMA gains little because it reloads the sparsity mask every step.
+  - Floats: Fig. fig:akili_e2e (first cite)
+  - Numbers: 1.01 / 2.04 / 2.71× ← fig/src/akili_e2e_speedup.py (co-authors' run logs)
   - Cites: —
-  - Links: ← intro-contrib (10.18×), intro-findings
+  - Links: ← abstract, intro-findings, concl (geomeans)
+
+### D. Simulator Validation (`sec:eval_validation`, new 2026-12-19)
+- **[eval-rtl-validation]**
+  - Message: With no change to either model, SimX matches Verilator simulation of the RTL at the same commit within 2.6 % on average and 9.2 % at most, with identical instruction counts in all 36 cells and all 70 grid ratios within 10 %, within the range of published simulators (15 % / ≤ 5 % against RTL, 7–15 % against silicon).
+  - Floats: Table tab:rtlval (first cite; source before the paragraph, `[t]`; dense / sparse WMMA and async WGMMA × NT 4–32 × IW 1/2/4, NW = 4 IW, BF16)
+  - Numbers: 2.6 / 9.2 % / 36 cells / 70 ratios within 10 % ← Part 4 results/RTLVAL.md §1, §6b and RTLVAL_TABLES.md "Paper table view"; 15 % ← STONNE arXiv 2006.07137 p. 6; 5 % ← SCALE-Sim v3 arXiv 2504.15377v2 p. 10; 7–15 % ← Endo SAMOS'14 p. 6 (7.4 %), LLMCompass ISCA'24 p. 1084 (10.9 %), COCOSSim ISPASS'25 p. 179 (13 %), Accel-Sim ISCA'20 p. 479 (15 %)
+  - Cites: stonne, scalesim3, endo2014gem5, llmcompass, cocossim, accel-sim
+  - Links: ← rel-prior / Table I (FourShadow has RTL and a cycle-level simulator); ← intro-contrib item 2
+  - Cut for the 9-page limit (2026-12-19, not printed): the setup sentence (kernel sizes, BF16, NW = 4 IW; in the table's `% Source`), the ratio kinds, and the largest-error sentence (dense NT 32 IW 2: 23 % longer SimX memory latency at an equal request count).
+
+(FPGA Design Flow subsection, eval-fpga-setup and eval-fpga-e2e: commented out in the tex by the co-authors on 2026-12-18; their former entries are in git history.)
 
 ## Float map (Section III)
 | float | label | source | first-citing id | lands |
@@ -556,7 +555,7 @@ subsection, meth-asic, the design text.
 | Table I, one-column `table`, placement `[t]` | tab:related_work_comparison | 2_5_related_work.tex, right after the IV heading (moved from the end of the section, 2026-12-18) | rel-prior (the Introduction cites it first) | PDF p. 4 top of the left column since the 2026-12-18 roofline move (Section IV now starts on p. 4 L; was p. 3 R top, user 2026-12-18) |
 | (the tiling figure is Fig. 4, see the Sections V–VII map) | fig:tiling_equations | — | design-tcu-tile | — |
 
-## Float map (Sections V–VII), build 2026-12-18 after the roofline move to the Motivation (11 PDF pages, no cover; References p. 10 L y≈565)
+## Float map (Sections V–VII), build 2026-12-18 after the roofline move to the Motivation (11 PDF pages, no cover; References p. 10 L y≈565); rows Fig. 9 onward re-measured 2026-12-19 after VII-D (References p. 10 L top, body 9.00)
 Every figure before the old Fig. 9 shifted by one number (the roofline became Fig. 1) and about one column later in the page flow (Motivation +1
 paragraph + Fig. 1); the user's 2026-12-18 float pages (Fig. 2 → p. 4, Figs. 3/4 → p. 5, Fig. 5 → p. 6, Table II → p. 7 L top) no longer hold.
 | float | label | source | first-citing id | lands |
@@ -568,11 +567,11 @@ paragraph + Fig. 1); the user's 2026-12-18 float pages (Fig. 2 → p. 4, Figs. 3
 | Table II | tab:config | 3_methodology.tex, after design-sp-uarch (`[t]`) | meth-config | p. 7 R top |
 | Fig. 7 | fig:threads_sweep, fig:iw_sweep | 4_eval.tex, after the VII-A1 heading | eval-nt-speedup | p. 8 L top |
 | Fig. 8 | fig:wg_nt_sparse | 4_eval.tex, after eval-nt-area | eval-nt-wgmma | p. 8 R top |
-| Fig. 9 | fig:asic_area | 4_eval.tex, after eval-sparse-sym | eval-nt-area | p. 9 L top |
+| Fig. 9 | fig:asic_area | 4_eval.tex, after eval-sparse-sym | eval-nt-area | p. 8 R under Fig. 8 (build 2026-12-19) |
 | (Fig. 1) | fig:roofline | moved to 2_3_motivation.tex (Section III map) | mot-setting | p. 3 L |
-| Fig. 10 | fig:nrc_h100 | 4_eval.tex, after the VII-B2 heading | eval-nrc | p. 9 L under Fig. 9 |
-| Table III | tab:fpga-config | 4_eval.tex | eval-fpga-setup | p. 9 R top |
-| Fig. 11 | fig:e2e_fpga | 4_eval.tex | eval-fpga-e2e | p. 10 L top |
+| Fig. 10 | fig:nrc_h100 | 4_eval.tex, after the VII-B2 heading | eval-nrc | p. 9 L top (build 2026-12-19; regenerated 1.85 → 1.2 in tall, fonts ≥ 8 pt) |
+| Fig. 11 | fig:akili_e2e | 4_eval.tex, after the VII-C heading | eval-e2e | p. 9 R top (build 2026-12-19) |
+| Table III | tab:rtlval | 4_eval.tex, after the VII-D heading (`[t]`) | eval-rtl-validation | p. 9 R under Fig. 11 (build 2026-12-19: the end-of-body space the user chose; Fig. 10 now 86 pt tall, p. 9 L top; References p. 10 L top = body 9.00) |
 
 ## VIII. Conclusion  (hpca2027-latex-template/5_conclusion.tex)
 - **[concl]** (one paragraph)

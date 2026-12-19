@@ -34,12 +34,12 @@ NRC_COLOR = {8: "#808080", 16: "#2a5ea7", 32: "#b46504"}
 NRC_FILL = {8: "#e7e7e7", 16: "#cfe2f2", 32: "#fad6ab"}
 
 plt.rcParams.update({
-    "font.size": 7,
+    "font.size": 8,   # >= the 8 pt caption
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
 })
 
-fig, ax = plt.subplots(figsize=(3.4, 1.85))
+fig, ax = plt.subplots(figsize=(3.4, 1.2))   # 1.85 -> 1.2 in (ISPASS page budget)
 x = range(len(K))
 lw, ms = 1.2, 3.2
 
@@ -53,7 +53,7 @@ ax.set_xlim(-0.2, len(K) - 0.8)
 ax.set_ylim(0.3, 6.3)
 ax.set_yticks(range(1, 7))
 ax.set_xlabel("K", fontsize=8.5, fontweight="bold", labelpad=1)
-ax.set_ylabel("Normalized Cycles", fontsize=8.5, fontweight="bold", labelpad=2)
+ax.set_ylabel("Normalized\nCycles", fontsize=8.5, fontweight="bold", labelpad=2, linespacing=0.95)
 ax.tick_params(length=2, pad=1.5)
 ax.grid(alpha=0.3, lw=0.5)
 
@@ -64,7 +64,7 @@ handles = [
     *(Line2D([], [], color=c, ls="-", marker="o", mfc=NRC_FILL[n], mew=0.9, lw=lw, ms=ms, label=f"NRC={n}")
       for n, c in NRC_COLOR.items()),
 ]
-ax.legend(handles=handles, loc="upper left", ncol=2, fontsize=7.5,
+ax.legend(handles=handles, loc="upper left", ncol=2, fontsize=8,
           handlelength=1.8, handletextpad=0.4, columnspacing=0.9,
           labelspacing=0.25, borderpad=0.3, borderaxespad=0.3, framealpha=0.9)
 

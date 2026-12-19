@@ -184,9 +184,9 @@ It holds the descriptors in the per-warp TCU SRAM that stores the sparse metadat
 \footnotesize
 \setlength{\tabcolsep}{2pt}
 \renewcommand{\arraystretch}{0.95}
-% Two parameter/value pairs per row (251.1 pt of the 252 pt column); "Vortex 3.0" in roman so the right pair fits.
+% Two parameter/value pairs per row (251.1 pt of the 252 pt column; pair gap 10 -> 6 pt since VOLT became a two-digit citation); "Vortex 3.0" in roman so the right pair fits.
 % Memory rows (2026-12-18): perf/wgmma ba616b739 VX_config.toml (part4 build/vortex-evaldef): VX_CFG_DCACHE_SIZE 16384, DCACHE_NUM_WAYS 4, L1_LINE_SIZE = MEM_BLOCK_SIZE 64, DCACHE_MSHR_SIZE clamp(...,16,64) = 16 (memory latency 0), L2_ENABLE false, PLATFORM_MEMORY_NUM_BANKS 2 (one DRAM channel each), MEMORY_TYPE HBM2, DATA_RATE 2 x CLOCK_RATE = 800 MT/s, PLATFORM_CLOCK_RATE 400 MHz (SimX core clock used by the DRAM model); 2 x 16 B x 800 / 400 = 64 B/cycle (EVAL_DEFAULT_DATA.md item 9.1) [source-derived]. Synthesis clock 1 GHz: P:meth-asic.
-\begin{tabular}{@{}l l@{\hspace{10pt}}l l@{}}
+\begin{tabular}{@{}l l@{\hspace{6pt}}l l@{}}
 \toprule
 Threads/warp (NT) & 4, 8, 16, 32 (\ref{sec:eval_threads}) & Warps/core (NW) & 4--64 \\
 Issue width (IW) & 1, 2, 4, 8 (\ref{sec:eval_iw}) & Cycles & simulated \\
